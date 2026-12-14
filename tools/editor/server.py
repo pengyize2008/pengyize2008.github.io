@@ -509,7 +509,7 @@ def _last_commit_info():
 
 
 def publish_git(message: str, paths=None):
-    paths = paths or ["content/post", "content/categories", "static/uploads"]
+    paths = paths or ["content", "static"]
     if DRY_RUN:
         return {"dry_run": True, "changed": True, "message": message, "sha": "dry-run"}
     r = run_git(["add", "-A", "--"] + paths)
@@ -787,18 +787,8 @@ def save_post(payload: dict):
 
     cleanup_unused_uploads()
 
-    # stage old location too (for moves/removals)
-    paths = ["content/post", "static/uploads"]
-    if old_dir_str and old_dir_str not in ("content/post", "content/post/"):
-        paths.append(old_dir_str)
-    if old_path_str:
-        paths.append(old_path_str)
-    # de-duplicate while preserving order
-    seen = set()
-    paths = [p for p in paths if not (p in seen or seen.add(p))]
-
     message = ("发布文章：" if not existing_id else "更新文章：") + title
-    pub = publish_git(message, paths=paths)
+    pub = publish_git(message, paths=["content", "static"])
     post = read_post(new_path)
     return {"ok": True, "created": not bool(existing_id), "post": post,
             "publish": pub, "live_url": SITE_URL.rstrip("/") + post["url"]}
@@ -816,7 +806,7 @@ def delete_post(pid: str):
     else:
         p.unlink(missing_ok=True)
     cleanup_unused_uploads()
-    pub = publish_git("删除文章：" + title, paths=["content/post", "static/uploads"])
+    pub = publish_git("删除文章：" + title, paths=["content", "static"])
     return {"ok": True, "deleted": post["id"], "title": title, "publish": pub}
 
 
