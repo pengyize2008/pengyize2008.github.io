@@ -15,6 +15,9 @@ defaultContentLanguageInSubdir  = false
 # 中文内容必须开启，否则摘要与字数统计会把整段中文当成一个词
 hasCJKLanguage = true
 
+# 定时发布：构建时默认不包含未来时间的文章；到期后由定时 Actions 重新构建上线
+buildFuture = false
+
 # 换成自己的 Disqus 短名称；留空则关闭评论
 # 评论：留空即关闭。注册 Disqus 后把 shortname 填在引号里，
 # 同时把 params.toml 里 [comments] 的 enabled 改回 true

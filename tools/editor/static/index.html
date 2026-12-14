@@ -4,6 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>写文章 · 一个芹娜厨的小窝</title>
+  <script>
+    (function () {
+      try {
+        var k = 'qinna-editor-scheme';
+        var s = localStorage.getItem(k);
+        if (!s) s = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-scheme', s);
+      } catch (e) {
+        document.documentElement.setAttribute('data-scheme', 'light');
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
@@ -22,6 +34,7 @@
       <button type="button" data-view="categories" class="tab">分类管理</button>
     </nav>
     <div class="topbar-right">
+      <button type="button" id="themeToggle" class="theme-toggle" title="切换明暗模式" aria-label="切换明暗模式">◐</button>
       <button type="button" id="statusBtn" class="status-pill" title="查看发布状态">
         <span class="dot" id="statusDot"></span><span id="statusText">发布状态</span>
       </button>
@@ -73,6 +86,16 @@
               <span>日期 <em>*</em></span>
               <input type="date" id="fDate" required>
             </label>
+          </div>
+          <div class="field schedule-field">
+            <label class="check-label">
+              <input type="checkbox" id="fSchedule">
+              <span>预发布（定时发布）</span>
+            </label>
+            <div id="scheduleBox" class="schedule-box" hidden>
+              <input type="datetime-local" id="fScheduleTime">
+              <small class="hint">到点后自动上线；在此之前站点不会显示这篇文章。到点后由 GitHub Actions 定时重建（约 10 分钟检查一次）。</small>
+            </div>
           </div>
           <label class="field">
             <span>标题 <em>*</em></span>

@@ -220,7 +220,7 @@ def parse_front_matter(text: str):
 
 def dump_front_matter(meta: dict, body: str) -> str:
     lines = ["---"]
-    for key in ("title", "description", "date", "categories", "tags",
+    for key in ("title", "description", "date", "publishDate", "categories", "tags",
                 "slug", "image", "license"):
         if key not in meta:
             continue
@@ -234,7 +234,12 @@ def dump_front_matter(meta: dict, body: str) -> str:
             else:
                 lines.append(f"{key}: []")
         elif key == "date":
-            lines.append(f"date: {val}")
+            if "T" in str(val):
+                lines.append(f"date: {json.dumps(str(val), ensure_ascii=False)}")
+            else:
+                lines.append(f"date: {val}")
+        elif key == "publishDate":
+            lines.append(f"publishDate: {json.dumps(str(val), ensure_ascii=False)}")
         else:
             if val is None or val == "":
                 continue
@@ -265,6 +270,26 @@ def _normalize_date(v) -> str:
     if m:
         return m.group(1)
     return s
+
+
+def _parse_dt(v):
+    """Parse a front-matter date/datetime; naive/date-only values use local timezone."""
+    if not v:
+        return None
+    s = str(v).strip()
+    tz = datetime.now().astimezone().tzinfo
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", s):
+        try:
+            return datetime.strptime(s, "%Y-%m-%d").replace(tzinfo=tz)
+        except ValueError:
+            return None
+    try:
+        d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=tz)
+        return d
+    except ValueError:
+        return None
 
 
 def _slugify(text: str) -> str:
@@ -353,6 +378,18 @@ def read_post(path: Path, with_content: bool = False):
     title = str(fm.get("title") or default_title).strip()
     date_val = _normalize_date(fm.get("date")) or datetime.fromtimestamp(
         path.stat().st_mtime).strftime("%Y-%m-%d")
+    publish_date_raw = str(fm.get("publishDate") or fm.get("publish_date") or "")
+    now = datetime.now().astimezone()
+    date_dt = _parse_dt(fm.get("date"))
+    pub_dt = _parse_dt(publish_date_raw)
+    candidates = [d for d in (pub_dt, date_dt) if d is not None]
+    effective_dt = max(candidates) if candidates else None
+    scheduled = bool(effective_dt and effective_dt > now)
+    if scheduled:
+        scheduled_for = publish_date_raw if (pub_dt and pub_dt == effective_dt) \
+            else str(fm.get("date") or "")
+    else:
+        scheduled_for = ""
     kind = _post_kind(rel)
     license_value = fm.get("license")
     if isinstance(license_value, bool):
@@ -363,6 +400,9 @@ def read_post(path: Path, with_content: bool = False):
         "id": rel,
         "title": title,
         "date": date_val,
+        "publish_date": publish_date_raw,
+        "scheduled": scheduled,
+        "scheduled_for": scheduled_for,
         "type": kind,
         "type_label": "日记文章" if kind == "diary" else "普通文章",
         "categories": _normalize_list(fm.get("categories")),
@@ -621,7 +661,9 @@ def cleanup_unused_uploads():
 def _unique_slug(title: str, date_val: str, section_dir: Path) -> str:
     base = _slugify(title)
     if len(base) < 2:
-        base = f"{date_val}-{uuid.uuid4().hex[:4]}"
+        dpart = str(date_val).split("T")[0]
+        dpart = re.sub(r"[^0-9A-Za-z-]", "-", dpart).strip("-") or "post"
+        base = f"{dpart}-{uuid.uuid4().hex[:4]}"
     existing = set()
     for p in iter_post_files():
         try:
@@ -651,11 +693,24 @@ def save_post(payload: dict):
     categories = _normalize_list(payload.get("categories")) or [default_cat]
     tags = _normalize_list(payload.get("tags"))
     description = str(payload.get("description") or "").strip()
-    date_val = _normalize_date(payload.get("date"))
-    if not date_val:
-        date_val = datetime.now().strftime("%Y-%m-%d")
-    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_val):
-        raise ApiError("日期格式应为 YYYY-MM-DD", 400)
+    schedule_enabled = payload.get("schedule_enabled") in (True, "true", "1", 1)
+    publish_date_val = ""
+    if schedule_enabled:
+        pub_raw = str(payload.get("publish_at") or "").strip()
+        pub_dt = _parse_dt(pub_raw)
+        if not pub_dt:
+            raise ApiError("定时发布时间格式不正确", 400)
+        if pub_dt <= datetime.now().astimezone():
+            raise ApiError("定时发布时间必须晚于当前时间", 400)
+        iso = pub_dt.isoformat(timespec="seconds")
+        date_val = iso
+        publish_date_val = iso
+    else:
+        date_val = _normalize_date(payload.get("date"))
+        if not date_val:
+            date_val = datetime.now().strftime("%Y-%m-%d")
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date_val):
+            raise ApiError("日期格式应为 YYYY-MM-DD", 400)
     lic_key = str(payload.get("license") or "")
     lic = LICENSE_BY_KEY.get(lic_key)
     if not lic:
@@ -782,12 +837,18 @@ def save_post(payload: dict):
         "license": lic["value"],
         "draft": False,
     }
+    if publish_date_val:
+        meta["publishDate"] = publish_date_val
     with open(new_path, "w", encoding="utf-8", newline="\n") as f:
         f.write(dump_front_matter(meta, content))
 
     cleanup_unused_uploads()
 
-    message = ("发布文章：" if not existing_id else "更新文章：") + title
+    is_sched = bool(publish_date_val)
+    if not existing_id:
+        message = ("预发布文章：" if is_sched else "发布文章：") + title
+    else:
+        message = ("更新预发布文章：" if is_sched else "更新文章：") + title
     pub = publish_git(message, paths=["content", "static"])
     post = read_post(new_path)
     return {"ok": True, "created": not bool(existing_id), "post": post,

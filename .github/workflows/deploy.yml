@@ -4,6 +4,9 @@ on:
     branches:
       - main
       - master
+  # 定时重建：用于预发布（定时发布）文章到期后自动上线
+  schedule:
+    - cron: "*/10 * * * *"
   workflow_dispatch:
 permissions:
   contents: read

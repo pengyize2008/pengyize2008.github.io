@@ -68,6 +68,77 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
 
+  function currentScheme() {
+    return document.documentElement.getAttribute("data-scheme") || "light";
+  }
+
+  function updateThemeIcon() {
+    const btn = $("#themeToggle");
+    if (!btn) return;
+    const dark = currentScheme() === "dark";
+    btn.textContent = dark ? "☀" : "☾";
+    btn.title = dark ? "切换到浅色模式" : "切换到暗色模式";
+  }
+
+  function toggleTheme() {
+    const next = currentScheme() === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-scheme", next);
+    try { localStorage.setItem("qinna-editor-scheme", next); } catch (e) { /* ignore */ }
+    updateThemeIcon();
+  }
+
+  function toDatetimeLocal(raw) {
+    if (!raw) return "";
+    const s = String(raw);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + "T00:00";
+    const d = new Date(s);
+    if (isNaN(d.getTime())) {
+      const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+      return m ? `${m[1]}T${m[2]}` : "";
+    }
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function localDateTimeToIso(v) {
+    if (!v) return "";
+    const d = new Date(v);
+    if (isNaN(d.getTime())) return "";
+    const p = (n) => String(n).padStart(2, "0");
+    const off = -d.getTimezoneOffset();
+    const sign = off >= 0 ? "+" : "-";
+    const ah = Math.floor(Math.abs(off) / 60);
+    const am = Math.abs(off) % 60;
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${sign}${p(ah)}:${p(am)}`;
+  }
+
+  function defaultScheduleTime() {
+    const d = new Date(Date.now() + 60 * 60 * 1000);
+    d.setMinutes(0, 0, 0);
+    if (d.getTime() <= Date.now()) d.setHours(d.getHours() + 1);
+    return toDatetimeLocal(d.toISOString());
+  }
+
+  function formatScheduled(raw) {
+    if (!raw) return "";
+    const s = String(raw);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    const d = new Date(s);
+    if (isNaN(d.getTime())) return s;
+    const p = (n) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function updateScheduleUI() {
+    const on = $("#fSchedule").checked;
+    $("#scheduleBox").hidden = !on;
+    $("#fDate").disabled = on;
+    if (on) {
+      const t = $("#fScheduleTime").value;
+      if (t) $("#fDate").value = t.slice(0, 10);
+    }
+  }
+
   function setView(view) {
     state.view = view;
     $$(".view").forEach((v) => { v.hidden = v.id !== "view-" + view; });
@@ -147,6 +218,9 @@
       const lic = p.license_key
         ? state.licenses.find((l) => l.key === p.license_key)
         : null;
+      const schedChip = p.scheduled
+        ? `<span class="chip schedule">预发布 · ${esc(formatScheduled(p.scheduled_for || p.publish_date))}</span>`
+        : "";
       return `
         <div class="post-card">
           <div class="post-main">
@@ -154,7 +228,7 @@
             ${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
             <div class="chips">
               <span class="chip type">${esc(p.type_label)}</span>
-              ${cats}${tags}
+              ${schedChip}${cats}${tags}
             </div>
             <div class="post-meta">
               <span>${esc(p.date)}</span>
@@ -196,6 +270,11 @@
     $("#fTitle").value = post ? post.title : "";
     $("#fDescription").value = post ? post.description : "";
     $("#fDate").value = post ? post.date : todayStr();
+    $("#fSchedule").checked = !!(post && post.scheduled);
+    $("#fScheduleTime").value = (post && post.scheduled)
+      ? toDatetimeLocal(post.publish_date || post.scheduled_for || "")
+      : "";
+    updateScheduleUI();
     $("#fType").value = post ? post.type : "diary";
     $("#fTags").value = post ? (post.tags || []).join(", ") : "";
     $("#fLicense").value = (post && post.license_key) ? post.license_key : "";
@@ -462,8 +541,23 @@
     if (state.saving) return;
     const title = $("#fTitle").value.trim();
     if (!title) { toast("请填写标题", "err"); $("#fTitle").focus(); return; }
-    const date = $("#fDate").value;
-    if (!date) { toast("请选择日期", "err"); $("#fDate").focus(); return; }
+    const scheduleEnabled = $("#fSchedule").checked;
+    let date = $("#fDate").value;
+    let publishAt = "";
+    if (scheduleEnabled) {
+      const sval = $("#fScheduleTime").value;
+      if (!sval) { toast("请选择定时发布时间", "err"); $("#fScheduleTime").focus(); return; }
+      const sdt = new Date(sval);
+      if (isNaN(sdt.getTime()) || sdt.getTime() <= Date.now()) {
+        toast("定时发布时间必须晚于当前时间", "err");
+        $("#fScheduleTime").focus();
+        return;
+      }
+      publishAt = localDateTimeToIso(sval);
+      date = sval.slice(0, 10);
+    } else if (!date) {
+      toast("请选择日期", "err"); $("#fDate").focus(); return;
+    }
     if (state.selectedCategories.size === 0) {
       toast("请至少选择一个分类", "err");
       return;
@@ -487,6 +581,8 @@
       content: $("#fContent").value,
       image: state.coverUpload ? state.coverRaw : (state.coverRemoved ? "" : state.coverRaw),
       cover_upload: state.coverUpload || null,
+      schedule_enabled: scheduleEnabled,
+      publish_at: publishAt,
     };
     const btn = $("#savePostBtn");
     state.saving = true;
@@ -496,8 +592,17 @@
       const data = await api("/api/posts", { method: "POST", body: payload });
       state.dirty = false;
       const changed = !(data.publish && data.publish.changed === false);
-      toast(changed ? (data.created ? "已发布，正在上线…" : "已保存，正在上线…") : "内容没有变化",
-        changed ? "ok" : "");
+      const isScheduled = !!(data.post && data.post.scheduled);
+      const schedText = isScheduled
+        ? formatScheduled(data.post.scheduled_for || data.post.publish_date)
+        : "";
+      if (!changed) {
+        toast("内容没有变化");
+      } else if (isScheduled) {
+        toast(`已提交预发布，将于 ${schedText} 自动上线`, "ok", 5000);
+      } else {
+        toast(data.created ? "已发布，正在上线…" : "已保存，正在上线…", "ok");
+      }
       await loadBootstrap();
       setView("list");
       renderList();
@@ -506,6 +611,8 @@
           title: data.post.title,
           url: data.live_url,
           openStatus: true,
+          scheduled: isScheduled,
+          scheduled_for: data.post.scheduled_for || data.post.publish_date || "",
         });
       }
     } catch (e) {
@@ -548,12 +655,26 @@
   // ---------------------------------------------------------------------
   function setHeaderStatus(kind, text) {
     const btn = $("#statusBtn");
-    btn.classList.remove("ok", "pending", "fail");
+    btn.classList.remove("ok", "pending", "fail", "scheduled");
     if (kind) btn.classList.add(kind);
     $("#statusText").textContent = text || "发布状态";
   }
 
   function updateHeaderFromData(data) {
+    if (state.lastPublish && state.lastPublish.scheduled) {
+      if (data.action) {
+        if (data.action.status !== "completed") setHeaderStatus("pending", "构建中…");
+        else if (data.action.conclusion === "success") setHeaderStatus("scheduled", "已定时发布");
+        else setHeaderStatus("fail", "部署失败");
+      } else if (data.action_error) {
+        setHeaderStatus("", "状态未知");
+      } else if (data.commit) {
+        setHeaderStatus("pending", "等待构建…");
+      } else {
+        setHeaderStatus("", "发布状态");
+      }
+      return;
+    }
     if (data.live && data.live.checked && data.live.ok) {
       setHeaderStatus("ok", "已上线");
       return;
@@ -609,6 +730,13 @@
     const c = data.commit;
     const a = data.action;
     const parts = [];
+    if (state.lastPublish && state.lastPublish.scheduled) {
+      parts.push(`<div class="status-block">
+        <h3>预发布</h3>
+        <div class="status-line"><span class="badge scheduled">定时发布</span> ${esc(formatScheduled(state.lastPublish.scheduled_for))}</div>
+        <div class="status-line muted">到点后由 GitHub Actions 定时重建自动上线（约 10 分钟检查一次）。</div>
+      </div>`);
+    }
     parts.push(`<div class="status-block">
       <h3>最新提交</h3>
       ${c ? `
@@ -654,7 +782,8 @@
     try {
       let data = await fetchStatus({ withLive: false });
       if (data.action && data.action.status === "completed" && data.action.conclusion === "success"
-          && state.lastPublish && state.lastPublish.url) {
+          && state.lastPublish && state.lastPublish.url
+          && !state.lastPublish.scheduled) {
         data = await fetchStatus({ withLive: true });
       }
       updateHeaderFromData(data);
@@ -670,11 +799,16 @@
     refreshStatusPanel();
   }
 
-  function handlePublish(publish, { title = null, url = null, openStatus = false } = {}) {
+  function handlePublish(publish, {
+    title = null, url = null, openStatus = false,
+    scheduled = false, scheduled_for = "",
+  } = {}) {
     state.lastPublish = {
       publish,
       title,
       url,
+      scheduled: !!scheduled,
+      scheduled_for: scheduled_for || "",
       sha: publish && publish.sha ? publish.sha : null,
     };
     if (openStatus) {
@@ -703,6 +837,11 @@
       let data = await fetchStatus({ withLive: false });
       if (data.action && data.action.status === "completed") {
         if (data.action.conclusion === "success") {
+          if (state.lastPublish.scheduled) {
+            updateHeaderFromData(data);
+            renderStatusIfOpen(data);
+            return;
+          }
           if (state.lastPublish.url) {
             data = await fetchStatus({ withLive: true });
             updateHeaderFromData(data);
@@ -738,6 +877,8 @@
   // Event binding
   // ---------------------------------------------------------------------
   function bind() {
+    $("#themeToggle").addEventListener("click", toggleTheme);
+
     $("#tabs").addEventListener("click", (e) => {
       const tab = e.target.closest(".tab");
       if (!tab) return;
@@ -907,6 +1048,20 @@
       renderCategoryPicker();
       state.dirty = true;
     });
+    $("#fSchedule").addEventListener("change", () => {
+      if ($("#fSchedule").checked && !$("#fScheduleTime").value) {
+        $("#fScheduleTime").value = defaultScheduleTime();
+      }
+      updateScheduleUI();
+      state.dirty = true;
+    });
+    $("#fScheduleTime").addEventListener("input", () => {
+      if ($("#fSchedule").checked) {
+        const t = $("#fScheduleTime").value;
+        if (t) $("#fDate").value = t.slice(0, 10);
+      }
+      state.dirty = true;
+    });
 
     $("#statusBtn").addEventListener("click", openStatusModal);
     $("#refreshStatusBtn").addEventListener("click", refreshStatusPanel);
@@ -941,6 +1096,7 @@
 
   async function init() {
     bind();
+    updateThemeIcon();
     try {
       await loadBootstrap();
     } catch (e) {
