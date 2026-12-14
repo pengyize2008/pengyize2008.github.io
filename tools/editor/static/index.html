@@ -10,6 +10,8 @@
         var k = 'qinna-editor-scheme';
         var s = localStorage.getItem(k);
         if (!s) s = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        var q = new URLSearchParams(location.search).get('scheme');
+        if (q === 'light' || q === 'dark') s = q;
         document.documentElement.setAttribute('data-scheme', s);
       } catch (e) {
         document.documentElement.setAttribute('data-scheme', 'light');
