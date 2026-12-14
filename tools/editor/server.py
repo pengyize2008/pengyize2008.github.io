@@ -32,7 +32,20 @@ from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
 STATIC_DIR = APP_DIR / "static"
-BASE = Path(os.environ.get("QINNA_SITE") or APP_DIR.parents[2]).resolve()
+
+
+def _detect_base() -> Path:
+    """Find the Hugo site root from either tools/editor or a dev workspace."""
+    for p in [APP_DIR] + list(APP_DIR.parents):
+        if (p / "config" / "_default" / "config.toml").is_file():
+            return p
+    for p in APP_DIR.parents:
+        if (p / ".git").exists():
+            return p
+    return APP_DIR.parents[1]
+
+
+BASE = Path(os.environ.get("QINNA_SITE") or _detect_base()).resolve()
 DRY_RUN = os.environ.get("QINNA_EDITOR_DRY_RUN") == "1"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("QINNA_EDITOR_PORT", "8765"))

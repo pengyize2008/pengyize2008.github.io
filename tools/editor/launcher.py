@@ -13,7 +13,19 @@ import webbrowser
 from pathlib import Path
 
 APP_DIR = Path(__file__).resolve().parent
-BASE = APP_DIR.parents[2]
+
+
+def _detect_base() -> Path:
+    for p in [APP_DIR] + list(APP_DIR.parents):
+        if (p / "config" / "_default" / "config.toml").is_file():
+            return p
+    for p in APP_DIR.parents:
+        if (p / ".git").exists():
+            return p
+    return APP_DIR.parents[1]
+
+
+BASE = _detect_base()
 PORT = int(os.environ.get("QINNA_EDITOR_PORT", "8765"))
 URL = f"http://127.0.0.1:{PORT}/"
 
