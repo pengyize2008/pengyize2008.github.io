@@ -28,6 +28,7 @@
     statusData: null,
     toastTimer: null,
     previewTimer: null,
+    filter: null,
   };
 
   // ---------------------------------------------------------------------
@@ -66,25 +67,6 @@
     const d = new Date();
     const p = (n) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-  }
-
-  function currentScheme() {
-    return document.documentElement.getAttribute("data-scheme") || "light";
-  }
-
-  function updateThemeIcon() {
-    const btn = $("#themeToggle");
-    if (!btn) return;
-    const dark = currentScheme() === "dark";
-    btn.textContent = dark ? "☀" : "☾";
-    btn.title = dark ? "切换到浅色模式" : "切换到暗色模式";
-  }
-
-  function toggleTheme() {
-    const next = currentScheme() === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-scheme", next);
-    try { localStorage.setItem("qinna-editor-scheme", next); } catch (e) { /* ignore */ }
-    updateThemeIcon();
   }
 
   function toDatetimeLocal(raw) {
@@ -141,11 +123,13 @@
 
   function setView(view) {
     state.view = view;
-    $$(".view").forEach((v) => { v.hidden = v.id !== "view-" + view; });
-    $$("#tabs .tab").forEach((t) => {
-      const active = (view === "editor") ? t.dataset.view === "editor" : t.dataset.view === view;
-      t.classList.toggle("active", active);
+    $$("#view-list, #view-editor, #view-categories").forEach((v) => {
+      v.hidden = v.id !== "view-" + view;
     });
+    $$("#main-menu li[data-view]").forEach((li) => {
+      li.classList.toggle("current", li.dataset.view === view);
+    });
+    document.body.classList.toggle("article-page", view === "editor" || view === "categories");
   }
 
   function confirmLeave() {
@@ -167,6 +151,7 @@
     fillLicenseSelect();
     renderList();
     renderCategories();
+    renderSidebarWidgets();
     if (state.view === "editor") {
       renderCategoryPicker();
     }
@@ -200,47 +185,134 @@
   }
 
   // ---------------------------------------------------------------------
-  // Article list
+  // Article list (Stack .article-list markup)
   // ---------------------------------------------------------------------
+  function iconHtml(name) {
+    const tpl = document.getElementById("tpl-" + name);
+    return tpl ? tpl.innerHTML : "";
+  }
+
+  function fnv32a(str) {
+    const bytes = new TextEncoder().encode(String(str));
+    let h = 0x811c9dc5;
+    for (const b of bytes) {
+      h ^= b;
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+
+  function categoryStyle(name) {
+    const hue = fnv32a(name) % 360;
+    return `background-color:hsl(${hue}, 60%, 84%);color:hsl(${hue}, 60%, 15%)`;
+  }
+
+  function formatDateCN(raw) {
+    const m = String(raw || "").match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return String(raw || "");
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    const wd = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"][d.getDay()];
+    return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日${wd}`;
+  }
+
+  function filterLabel(f) {
+    if (!f) return "";
+    if (f.kind === "cat") return "分类：" + f.value;
+    if (f.kind === "tag") return "标签：#" + f.value;
+    if (f.kind === "year") return "年份：" + f.value;
+    return f.value;
+  }
+
+  function renderSidebarWidgets() {
+    const years = {};
+    for (const p of state.posts) {
+      const y = String(p.date || "").slice(0, 4);
+      if (y) years[y] = (years[y] || 0) + 1;
+    }
+    const yearHtml = Object.entries(years)
+      .sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([y, c]) => `<div class="archives-year"><a href="#list" data-filter-year="${esc(y)}"><span class="year">${esc(y)}</span> <span class="count">${c}</span></a></div>`)
+      .join("");
+    const wh = $("#widgetArchives");
+    if (wh) wh.innerHTML = yearHtml;
+
+    const cats = state.categories.filter((c) => c.count > 0).slice(0, 12);
+    const wc = $("#widgetCategories");
+    if (wc) wc.innerHTML = cats.map((c) => `<a href="#list" data-filter-cat="${enc(c.name)}">${esc(c.name)}</a>`).join("");
+
+    const tagCounts = {};
+    for (const p of state.posts) {
+      for (const t of (p.tags || [])) tagCounts[t] = (tagCounts[t] || 0) + 1;
+    }
+    const tags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]).slice(0, 12);
+    const wt = $("#widgetTags");
+    if (wt) wt.innerHTML = tags.map(([t]) => `<a href="#list" data-filter-tag="${enc(t)}">${esc(t)}</a>`).join("");
+  }
+
   function renderList() {
-    const q = ($("#listSearch").value || "").trim().toLowerCase();
+    const q = (($("#sidebarSearchInput") && $("#sidebarSearchInput").value) || "").trim().toLowerCase();
+    const f = state.filter;
     const posts = state.posts.filter((p) => {
-      if (!q) return true;
-      return (p.title || "").toLowerCase().includes(q)
-        || (p.categories || []).some((c) => c.toLowerCase().includes(q))
-        || (p.tags || []).some((t) => t.toLowerCase().includes(q));
+      if (f) {
+        if (f.kind === "cat" && !(p.categories || []).includes(f.value)) return false;
+        if (f.kind === "tag" && !(p.tags || []).includes(f.value)) return false;
+        if (f.kind === "year" && String(p.date || "").slice(0, 4) !== f.value) return false;
+      }
+      if (q) {
+        const hay = [p.title || "", ...(p.categories || []), ...(p.tags || [])].join(" ").toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
     });
-    $("#postCount").textContent = state.posts.length;
+    const notice = $("#listNotice");
+    if (notice) {
+      if (f) {
+        notice.hidden = false;
+        notice.innerHTML = `<span>筛选：${esc(filterLabel(f))}</span><button type="button" class="editor-link-btn" id="clearFilterBtn">清除筛选</button>`;
+      } else {
+        notice.hidden = true;
+        notice.innerHTML = "";
+      }
+    }
     $("#postEmpty").hidden = posts.length > 0;
     $("#postList").innerHTML = posts.map((p) => {
-      const cats = (p.categories || []).map((c) => `<span class="chip cat">${esc(c)}</span>`).join("");
-      const tags = (p.tags || []).slice(0, 8).map((t) => `<span class="chip tag">#${esc(t)}</span>`).join("");
-      const lic = p.license_key
-        ? state.licenses.find((l) => l.key === p.license_key)
-        : null;
-      const schedChip = p.scheduled
-        ? `<span class="chip schedule">预发布 · ${esc(formatScheduled(p.scheduled_for || p.publish_date))}</span>`
+      const cats = (p.categories || []).map((c) => `<a href="#list" data-filter-cat="${enc(c)}" style="${categoryStyle(c)}">${esc(c)}</a>`).join("");
+      const sched = p.scheduled
+        ? ` · 预发布 ${esc(formatScheduled(p.scheduled_for || p.publish_date))}`
         : "";
       return `
-        <div class="post-card">
-          <div class="post-main">
-            <h3 class="post-title"><button type="button" data-edit="${enc(p.id)}">${esc(p.title)}</button></h3>
-            ${p.description ? `<p class="post-desc">${esc(p.description)}</p>` : ""}
-            <div class="chips">
-              <span class="chip type">${esc(p.type_label)}</span>
-              ${schedChip}${cats}${tags}
+        <article>
+          <header class="article-header">
+            <div class="article-details">
+              ${cats ? `<header class="article-category">${cats}</header>` : ""}
+              <div class="article-title-wrapper">
+                <h2 class="article-title"><a href="#edit" data-edit="${enc(p.id)}">${esc(p.title)}</a></h2>
+                ${p.description ? `<h3 class="article-subtitle">${esc(p.description)}</h3>` : ""}
+              </div>
+              <footer class="article-meta">
+                <div class="inline-meta">
+                  ${iconHtml("date")}
+                  <time class="article-time--published">${esc(formatDateCN(p.date))}</time>
+                  ${iconHtml("clock")}
+                  <time class="article-time--reading">${esc(p.type_label)}${sched}</time>
+                </div>
+              </footer>
+              <div class="editor-post-actions">
+                <button type="button" class="editor-post-btn" data-edit="${enc(p.id)}">编辑</button>
+                <button type="button" class="editor-post-btn danger" data-delete="${enc(p.id)}">删除</button>
+              </div>
             </div>
-            <div class="post-meta">
-              <span>${esc(p.date)}</span>
-              ${lic ? `<span>协议：${esc(lic.short)}</span>` : ""}
-            </div>
-          </div>
-          <div class="post-actions">
-            <button type="button" class="btn small" data-edit="${enc(p.id)}">编辑</button>
-            <button type="button" class="btn small danger" data-delete="${enc(p.id)}">删除</button>
-          </div>
-        </div>`;
+          </header>
+        </article>`;
     }).join("");
+  }
+
+  function applyFilter(kind, value) {
+    if (!confirmLeave()) return;
+    state.dirty = false;
+    state.filter = { kind, value };
+    setView("list");
+    renderList();
   }
 
   // ---------------------------------------------------------------------
@@ -877,12 +949,11 @@
   // Event binding
   // ---------------------------------------------------------------------
   function bind() {
-    $("#themeToggle").addEventListener("click", toggleTheme);
-
-    $("#tabs").addEventListener("click", (e) => {
-      const tab = e.target.closest(".tab");
-      if (!tab) return;
-      const view = tab.dataset.view;
+    $("#main-menu").addEventListener("click", (e) => {
+      const item = e.target.closest("li[data-view]");
+      if (!item) return;
+      e.preventDefault();
+      const view = item.dataset.view;
       if (view === "editor") {
         if (!confirmLeave()) return;
         openEditor(null);
@@ -894,20 +965,59 @@
       } else {
         if (!confirmLeave()) return;
         state.dirty = false;
+        state.filter = null;
+        if ($("#sidebarSearchInput")) $("#sidebarSearchInput").value = "";
         setView("list");
         renderList();
       }
+      document.body.classList.remove("show-menu");
     });
 
-    $("#newPostBtn").addEventListener("click", () => {
-      openEditor(null);
-    });
+    const sidebarSearch = $("#sidebarSearchInput");
+    if (sidebarSearch) {
+      sidebarSearch.addEventListener("input", () => {
+        if (state.view === "list") renderList();
+      });
+    }
+    const sidebarSearchForm = $("#sidebarSearchForm");
+    if (sidebarSearchForm) {
+      sidebarSearchForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!confirmLeave()) return;
+        state.dirty = false;
+        state.filter = null;
+        setView("list");
+        renderList();
+        document.body.classList.remove("show-menu");
+      });
+    }
 
-    $("#listSearch").addEventListener("input", renderList);
+    const filterClick = (e) => {
+      const link = e.target.closest("[data-filter-cat],[data-filter-tag],[data-filter-year]");
+      if (!link) return false;
+      e.preventDefault();
+      if (link.dataset.filterCat !== undefined) applyFilter("cat", decodeURIComponent(link.dataset.filterCat));
+      else if (link.dataset.filterTag !== undefined) applyFilter("tag", decodeURIComponent(link.dataset.filterTag));
+      else applyFilter("year", link.dataset.filterYear);
+      return true;
+    };
+    const rightSidebar = $("#rightSidebar");
+    if (rightSidebar) rightSidebar.addEventListener("click", filterClick);
+    const listNotice = $("#listNotice");
+    if (listNotice) {
+      listNotice.addEventListener("click", (e) => {
+        if (e.target.closest("#clearFilterBtn")) {
+          state.filter = null;
+          renderList();
+        }
+      });
+    }
 
     $("#postList").addEventListener("click", (e) => {
+      if (filterClick(e)) return;
       const editBtn = e.target.closest("[data-edit]");
       if (editBtn) {
+        e.preventDefault();
         openEditor(decodeURIComponent(editBtn.dataset.edit));
         return;
       }
@@ -1063,7 +1173,10 @@
       state.dirty = true;
     });
 
-    $("#statusBtn").addEventListener("click", openStatusModal);
+    $("#statusBtn").addEventListener("click", (e) => {
+      e.preventDefault();
+      openStatusModal();
+    });
     $("#refreshStatusBtn").addEventListener("click", refreshStatusPanel);
     $("#shutdownBtn").addEventListener("click", async () => {
       if (!confirm("关闭本地编辑器服务？关闭后需要再双击桌面快捷方式才能重新打开。")) return;
@@ -1096,7 +1209,6 @@
 
   async function init() {
     bind();
-    updateThemeIcon();
     try {
       await loadBootstrap();
     } catch (e) {

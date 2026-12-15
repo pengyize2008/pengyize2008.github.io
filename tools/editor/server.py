@@ -1094,6 +1094,18 @@ class EditorHandler(BaseHTTPRequestHandler):
                 raise ApiError("非法路径", 400)
             self._send_file(target)
             return
+        if path.startswith("/img/"):
+            rel = urllib.parse.unquote(path[len("/img/"):])
+            for root in (BASE / "assets" / "img", BASE / "static" / "img"):
+                try:
+                    target = (root / rel).resolve()
+                    target.relative_to(root.resolve())
+                except (ValueError, OSError):
+                    continue
+                if target.is_file():
+                    self._send_file(target)
+                    return
+            raise ApiError("文件不存在", 404)
         if path == "/api/ping":
             self._send_json({"ok": True, "app": "qinna-editor", "base": str(BASE),
                              "dry_run": DRY_RUN})

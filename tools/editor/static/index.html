@@ -1,201 +1,309 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" dir="ltr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>写文章 · 一个芹娜厨的小窝</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&amp;display=swap">
+  <link rel="stylesheet" href="/static/stack.css">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="shortcut icon" href="/img/favicon.png">
   <script>
     (function () {
-      try {
-        var k = 'qinna-editor-scheme';
-        var s = localStorage.getItem(k);
-        if (!s) s = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        var q = new URLSearchParams(location.search).get('scheme');
-        if (q === 'light' || q === 'dark') s = q;
-        document.documentElement.setAttribute('data-scheme', s);
-      } catch (e) {
-        document.documentElement.setAttribute('data-scheme', 'light');
-      }
+      const k = 'StackColorScheme';
+      const q = new URLSearchParams(location.search).get('scheme');
+      if (q === 'light' || q === 'dark') localStorage.setItem(k, q);
+      else if (!localStorage.getItem(k)) localStorage.setItem(k, 'auto');
     })();
   </script>
-  <link rel="stylesheet" href="/static/style.css">
+  <script>
+    (function () {
+      const t = 'StackColorScheme';
+      const e = localStorage.getItem(t);
+      const n = window.matchMedia('(prefers-color-scheme: dark)').matches === true;
+      if (e == 'dark' || (e === 'auto' && n)) document.documentElement.dataset.scheme = 'dark';
+      else document.documentElement.dataset.scheme = 'light';
+    })();
+  </script>
 </head>
 <body>
-<div id="app">
-  <header class="topbar">
-    <div class="brand">
-      <div class="logo">芹</div>
-      <div>
-        <div class="brand-title">一个芹娜厨的小窝</div>
-        <div class="brand-sub">本地写作台</div>
+<div class="container main-container flex on-phone--column extended" id="mainContainer">
+  <aside class="sidebar left-sidebar sticky">
+    <button class="hamburger hamburger--spin" type="button" id="toggle-menu" aria-label="切换菜单">
+      <span class="hamburger-box"><span class="hamburger-inner"></span></span>
+    </button>
+    <header>
+      <figure class="site-avatar">
+        <a href="#list"><img src="/img/avatar.jpg" width="150" height="150" class="site-logo" loading="lazy" alt="Avatar"></a>
+        <span class="emoji">🍥</span>
+      </figure>
+      <div class="site-meta">
+        <h1 class="site-name"><a href="#list">一个芹娜厨的小窝</a></h1>
+        <h2 class="site-description">一些芹娜厨的碎碎念罢了</h2>
       </div>
-    </div>
-    <nav class="tabs" id="tabs">
-      <button type="button" data-view="list" class="tab active">文章</button>
-      <button type="button" data-view="editor" class="tab" id="tab-new">写文章</button>
-      <button type="button" data-view="categories" class="tab">分类管理</button>
-    </nav>
-    <div class="topbar-right">
-      <button type="button" id="themeToggle" class="theme-toggle" title="切换明暗模式" aria-label="切换明暗模式">◐</button>
-      <button type="button" id="statusBtn" class="status-pill" title="查看发布状态">
-        <span class="dot" id="statusDot"></span><span id="statusText">发布状态</span>
-      </button>
-      <a class="site-link" href="https://pengyize.xn--0iv.gay/" target="_blank" rel="noopener">打开网站 ↗</a>
-    </div>
-  </header>
+    </header>
+    <ol class="menu-social">
+      <li><a href="https://github.com/pengyize2008" title="GitHub" rel="me"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-brand-github" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z" fill="none"/>
+  <path d="M9 19c-4.3 1.4 -4.3 -2.5 -6 -3m12 5v-3.5c0 -1 .1 -1.4 -.5 -2c2.8 -.3 5.5 -1.4 5.5 -6a4.6 4.6 0 0 0 -1.3 -3.2a4.2 4.2 0 0 0 -.1 -3.2s-1.1 -.3 -3.5 1.3a12.3 12.3 0 0 0 -6.2 0c-2.4 -1.6 -3.5 -1.3 -3.5 -1.3a4.2 4.2 0 0 0 -.1 3.2a4.6 4.6 0 0 0 -1.3 3.2c0 4.6 2.7 5.7 5.5 6c-.6 .6 -.6 1.2 -.5 2v3.5" />
+</svg></a></li>
+      <li><a href="https://pengyize.xn--0iv.gay/index.xml" title="RSS 订阅" rel="me"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-rss" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="5" cy="19" r="1" />
+  <path d="M4 4a16 16 0 0 1 16 16" />
+  <path d="M4 11a9 9 0 0 1 9 9" />
+</svg></a></li>
+    </ol>
+    <ol class="menu" id="main-menu">
+      <li class="current" data-view="list"><a href="#list"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-home" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <polyline points="5 12 3 12 12 3 21 12 19 12" />
+  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-7" />
+  <path d="M9 21v-6a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v6" />
+</svg><span>文章</span></a></li>
+      <li data-view="editor"><a href="#new"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-pencil" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 20h4l10.5 -10.5a2.828 2.828 0 1 0 -4 -4l-10.5 10.5v4"/><path d="M13.5 6.5l4 4"/></svg><span>写文章</span></a></li>
+      <li data-view="categories"><a href="#categories"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg><span>分类管理</span></a></li>
+      <li><a href="https://pengyize.xn--0iv.gay/" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
+  <path d="M14 10a3.5 3.5 0 0 0 -5 0l-4 4a3.5 3.5 0 0 0 5 5l.5 -.5" />
+</svg><span>打开网站</span></a></li>
+      <li id="statusBtn"><a href="#status"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-messages" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M21 14l-3 -3h-7a1 1 0 0 1 -1 -1v-6a1 1 0 0 1 1 -1h9a1 1 0 0 1 1 1v10" />
+  <path d="M14 15v2a1 1 0 0 1 -1 1h-7l-3 3v-10a1 1 0 0 1 1 -1h2" />
+</svg><span id="statusText">发布状态</span></a></li>
+      <li class="menu-bottom-section">
+        <ol class="menu">
+          <li id="dark-mode-toggle"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-left" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="8" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-toggle-right" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="16" cy="12" r="2" />
+  <rect x="2" y="6" width="20" height="12" rx="6" />
+</svg><span>暗色模式</span></li>
+        </ol>
+      </li>
+    </ol>
+  </aside>
 
-  <main>
-    <!-- 文章列表 -->
-    <section id="view-list" class="view">
-      <div class="view-head">
-        <div>
-          <h1>文章</h1>
-          <p class="muted">共 <span id="postCount">0</span> 篇 · 点击标题编辑，发布即上线</p>
-        </div>
-        <div class="view-actions">
-          <input id="listSearch" type="search" placeholder="搜索标题…" class="search-input">
-          <button type="button" class="btn primary" id="newPostBtn">＋ 写新文章</button>
-        </div>
-      </div>
-      <div id="postList" class="post-list"></div>
-      <div id="postEmpty" class="empty" hidden>还没有文章，点击右上角开始写吧。</div>
+  <aside class="sidebar right-sidebar sticky" id="rightSidebar">
+    <form action="#list" class="search-form widget" id="sidebarSearchForm">
+      <p>
+        <label>搜索</label>
+        <input id="sidebarSearchInput" name="keyword" required placeholder="输入关键词...">
+        <button title="搜索" type="submit"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="10" cy="10" r="7" />
+  <line x1="21" y1="21" x2="15" y2="15" />
+</svg></button>
+      </p>
+    </form>
+    <section class="widget archives">
+      <div class="widget-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-infinity" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M9.828 9.172a4 4 0 1 0 0 5.656 a10 10 0 0 0 2.172 -2.828a10 10 0 0 1 2.172 -2.828 a4 4 0 1 1 0 5.656a10 10 0 0 1 -2.172 -2.828a10 10 0 0 0 -2.172 -2.828" />
+</svg></div>
+      <h2 class="widget-title section-title"><a href="#list">归档</a></h2>
+      <div class="widget-archive--list" id="widgetArchives"></div>
+    </section>
+    <section class="widget tagCloud">
+      <div class="widget-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <line x1="5" y1="9" x2="19" y2="9" />
+  <line x1="5" y1="15" x2="19" y2="15" />
+  <line x1="11" y1="4" x2="7" y2="20" />
+  <line x1="17" y1="4" x2="13" y2="20" />
+</svg></div>
+      <h2 class="widget-title section-title">分类</h2>
+      <div class="tagCloud-tags" id="widgetCategories"></div>
+    </section>
+    <section class="widget tagCloud">
+      <div class="widget-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-tag" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11 3L20 12a1.5 1.5 0 0 1 0 2L14 20a1.5 1.5 0 0 1 -2 0L3 11v-4a4 4 0 0 1 4 -4h4" />
+  <circle cx="9" cy="9" r="2" />
+</svg></div>
+      <h2 class="widget-title section-title">标签云</h2>
+      <div class="tagCloud-tags" id="widgetTags"></div>
+    </section>
+  </aside>
+
+  <main class="main full-width">
+    <section id="view-list">
+      <div id="listNotice" class="editor-list-notice" hidden></div>
+      <div id="postList" class="article-list"></div>
+      <div id="postEmpty" class="editor-empty" hidden>还没有文章，点击左侧“写文章”开始吧。</div>
     </section>
 
-    <!-- 编辑器 -->
-    <section id="view-editor" class="view" hidden>
-      <div class="editor-head">
-        <div>
-          <h1 id="editorHeading">写新文章</h1>
-          <p class="muted" id="editorHint">填写信息，写正文，点“发布”后会提交并推送上线。</p>
-        </div>
-        <div class="view-actions">
-          <button type="button" class="btn ghost" id="cancelEditBtn">取消</button>
-          <button type="button" class="btn primary" id="savePostBtn">发布</button>
-        </div>
-      </div>
+    <section id="view-editor" hidden>
+      <article class="main-article editor-article">
+        <header class="article-header">
+          <div class="article-details editor-article-details">
+            <div class="editor-article-head">
+              <div class="article-title-wrapper">
+                <h2 class="article-title" id="editorHeading">写新文章</h2>
+                <h3 class="article-subtitle" id="editorHint">填写信息，写正文，点“发布”后会提交并推送上线。</h3>
+              </div>
+              <div class="view-actions">
+                <button type="button" class="btn ghost" id="cancelEditBtn">取消</button>
+                <button type="button" class="btn primary" id="savePostBtn">发布</button>
+              </div>
+            </div>
+          </div>
+        </header>
+        <div class="editor-workspace">
+          <div class="editor-grid">
+            <div class="editor-form">
+              
+<div class="field-row">
+  <label class="field">
+    <span>文章类型</span>
+    <select id="fType">
+      <option value="diary">日记</option>
+      <option value="normal">普通文章</option>
+    </select>
+  </label>
+  <label class="field">
+    <span>日期 <em>*</em></span>
+    <input type="date" id="fDate" required>
+  </label>
+</div>
+<div class="field schedule-field">
+  <label class="check-label">
+    <input type="checkbox" id="fSchedule">
+    <span>预发布（定时发布）</span>
+  </label>
+  <div id="scheduleBox" class="schedule-box" hidden>
+    <input type="datetime-local" id="fScheduleTime">
+    <small class="hint">到点后自动上线；在此之前站点不会显示这篇文章。到点后由 GitHub Actions 定时重建（约 10 分钟检查一次）。</small>
+  </div>
+</div>
+<label class="field">
+  <span>标题 <em>*</em></span>
+  <input type="text" id="fTitle" placeholder="给文章起个标题" maxlength="120">
+</label>
+<label class="field">
+  <span>摘要 / 副标题</span>
+  <input type="text" id="fDescription" placeholder="显示在标题下方的一句话（可留空）" maxlength="200">
+</label>
+<div class="field">
+  <span>分类</span>
+  <div class="chip-box" id="catPicker"></div>
+  <div class="cat-create" id="catCreateBox" hidden>
+    <input type="text" id="newCatInline" placeholder="新分类名称" maxlength="30">
+    <button type="button" class="btn small" id="confirmNewCat">创建并选中</button>
+    <button type="button" class="btn small ghost" id="cancelNewCat">取消</button>
+  </div>
+  <button type="button" class="link-btn" id="showNewCatBtn">＋ 新建分类</button>
+</div>
+<label class="field">
+  <span>标签</span>
+  <input type="text" id="fTags" placeholder="用逗号分隔，例如：日常, 备忘">
+</label>
+<label class="field">
+  <span>版权协议 <em>*</em></span>
+  <select id="fLicense" required>
+    <option value="">请选择版权协议…</option>
+  </select>
+  <small class="hint">每篇文章发布前必须明确选择一项。</small>
+</label>
+<div class="field">
+  <span>封面图</span>
+  <div class="cover-row">
+    <button type="button" class="btn small" id="coverPickBtn">选择封面图</button>
+    <input type="file" id="coverFile" accept="image/*" hidden>
+    <button type="button" class="btn small ghost" id="coverRemoveBtn" hidden>移除封面</button>
+    <span class="muted" id="coverName"></span>
+  </div>
+  <div id="coverPreviewWrap" hidden>
+    <img id="coverPreview" alt="封面预览">
+  </div>
+  <small class="hint">支持 png / jpg / gif / webp / svg，单张最大 20 MB。</small>
+</div>
 
-      <div class="editor-grid">
-        <div class="editor-form">
-          <div class="field-row">
-            <label class="field">
-              <span>文章类型</span>
-              <select id="fType">
-                <option value="diary">日记</option>
-                <option value="normal">普通文章</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>日期 <em>*</em></span>
-              <input type="date" id="fDate" required>
-            </label>
-          </div>
-          <div class="field schedule-field">
-            <label class="check-label">
-              <input type="checkbox" id="fSchedule">
-              <span>预发布（定时发布）</span>
-            </label>
-            <div id="scheduleBox" class="schedule-box" hidden>
-              <input type="datetime-local" id="fScheduleTime">
-              <small class="hint">到点后自动上线；在此之前站点不会显示这篇文章。到点后由 GitHub Actions 定时重建（约 10 分钟检查一次）。</small>
             </div>
-          </div>
-          <label class="field">
-            <span>标题 <em>*</em></span>
-            <input type="text" id="fTitle" placeholder="给文章起个标题" maxlength="120">
-          </label>
-          <label class="field">
-            <span>摘要 / 副标题</span>
-            <input type="text" id="fDescription" placeholder="显示在标题下方的一句话（可留空）" maxlength="200">
-          </label>
-          <div class="field">
-            <span>分类</span>
-            <div class="chip-box" id="catPicker"></div>
-            <div class="cat-create" id="catCreateBox" hidden>
-              <input type="text" id="newCatInline" placeholder="新分类名称" maxlength="30">
-              <button type="button" class="btn small" id="confirmNewCat">创建并选中</button>
-              <button type="button" class="btn small ghost" id="cancelNewCat">取消</button>
-            </div>
-            <button type="button" class="link-btn" id="showNewCatBtn">＋ 新建分类</button>
-          </div>
-          <label class="field">
-            <span>标签</span>
-            <input type="text" id="fTags" placeholder="用逗号分隔，例如：日常, 备忘">
-          </label>
-          <label class="field">
-            <span>版权协议 <em>*</em></span>
-            <select id="fLicense" required>
-              <option value="">请选择版权协议…</option>
-            </select>
-            <small class="hint">每篇文章发布前必须明确选择一项。</small>
-          </label>
-          <div class="field">
-            <span>封面图</span>
-            <div class="cover-row">
-              <button type="button" class="btn small" id="coverPickBtn">选择封面图</button>
-              <input type="file" id="coverFile" accept="image/*" hidden>
-              <button type="button" class="btn small ghost" id="coverRemoveBtn" hidden>移除封面</button>
-              <span class="muted" id="coverName"></span>
-            </div>
-            <div id="coverPreviewWrap" hidden>
-              <img id="coverPreview" alt="封面预览">
-            </div>
-            <small class="hint">支持 png / jpg / gif / webp / svg，单张最大 20 MB。</small>
-          </div>
-        </div>
+            <div class="editor-main">
+              <div class="editor-toolbar" id="mdToolbar">
+                
+<button type="button" data-md="heading" title="标题">H</button>
+<button type="button" data-md="bold" title="加粗"><b>B</b></button>
+<button type="button" data-md="italic" title="斜体"><i>I</i></button>
+<button type="button" data-md="quote" title="引用">“</button>
+<button type="button" data-md="ul" title="无序列表">•</button>
+<button type="button" data-md="ol" title="有序列表">1.</button>
+<button type="button" data-md="code" title="代码块">{ }</button>
+<button type="button" data-md="link" title="链接">🔗</button>
+<button type="button" data-md="image" title="上传图片">🖼</button>
+<span class="toolbar-hint">可拖拽或粘贴图片到正文</span>
 
-        <div class="editor-main">
-          <div class="editor-toolbar" id="mdToolbar">
-            <button type="button" data-md="heading" title="标题">H</button>
-            <button type="button" data-md="bold" title="加粗"><b>B</b></button>
-            <button type="button" data-md="italic" title="斜体"><i>I</i></button>
-            <button type="button" data-md="quote" title="引用">“</button>
-            <button type="button" data-md="ul" title="无序列表">•</button>
-            <button type="button" data-md="ol" title="有序列表">1.</button>
-            <button type="button" data-md="code" title="代码块">{ }</button>
-            <button type="button" data-md="link" title="链接">🔗</button>
-            <button type="button" data-md="image" title="上传图片">🖼</button>
-            <span class="toolbar-hint">可拖拽或粘贴图片到正文</span>
-          </div>
-          <div class="editor-split">
-            <textarea id="fContent" placeholder="在这里写 Markdown 正文…&#10;&#10;图片可以直接粘贴或拖进来" spellcheck="false"></textarea>
-            <div class="preview-pane">
-              <div class="preview-label">预览</div>
-              <article id="mdPreview" class="markdown-body"></article>
+              </div>
+              <div class="editor-split">
+                <textarea id="fContent" placeholder="在这里写 Markdown 正文…&#10;&#10;图片可以直接粘贴或拖进来" spellcheck="false"></textarea>
+                <div class="preview-pane">
+                  <div class="preview-label">预览</div>
+                  <article id="mdPreview" class="article-content markdown-body"></article>
+                </div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </article>
     </section>
 
-    <!-- 分类管理 -->
-    <section id="view-categories" class="view" hidden>
-      <div class="view-head">
-        <div>
-          <h1>分类管理</h1>
-          <p class="muted">分类用于给文章归类，显示在侧边栏“分类”里；仍有文章使用的分类不能删除。</p>
+    <section id="view-categories" hidden>
+      <article class="main-article editor-article">
+        <header class="article-header">
+          <div class="article-details">
+            <div class="article-title-wrapper">
+              <h2 class="article-title">分类管理</h2>
+              <h3 class="article-subtitle">分类用于给文章归类，显示在侧边栏“分类”里；仍有文章使用的分类不能删除。</h3>
+            </div>
+          </div>
+        </header>
+        <div class="editor-workspace">
+          <div class="cat-manager">
+            <div class="create-cat">
+              <input id="newCatName" type="text" placeholder="输入新分类名称，例如：随笔" maxlength="30">
+              <button type="button" class="btn primary" id="createCatBtn">新建分类</button>
+            </div>
+            <div id="catList" class="cat-list"></div>
+          </div>
         </div>
-      </div>
-      <div class="cat-manager">
-        <div class="create-cat">
-          <input id="newCatName" type="text" placeholder="输入新分类名称，例如：随笔" maxlength="30">
-          <button type="button" class="btn primary" id="createCatBtn">新建分类</button>
-        </div>
-        <div id="catList" class="cat-list"></div>
-      </div>
+      </article>
     </section>
+
+    <footer class="site-footer">
+      <section class="copyright">© 2020 - 2026 一个芹娜厨的小窝</section>
+      <section class="powerby">
+        除特别声明不适用外，其他内容均按 <a href="https://pengyize.xn--0iv.gay/license/">CC BY-SA 3.0</a> 协议授权。<br>
+        使用 <a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a> 构建<br>
+        主题 <b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="4.0.4">Stack</a></b> 由 <a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a> 设计
+      </section>
+    </footer>
   </main>
 </div>
 
 <!-- 发布状态弹窗 -->
-<div id="statusModal" class="modal" hidden>
-  <div class="modal-backdrop" data-close="1"></div>
-  <div class="modal-card">
-    <div class="modal-head">
+<div id="statusModal" class="editor-modal" hidden>
+  <div class="editor-modal-backdrop" data-close="1"></div>
+  <div class="editor-modal-card">
+    <div class="editor-modal-head">
       <h2>发布状态</h2>
-      <button type="button" class="icon-btn" data-close="1">✕</button>
+      <button type="button" class="editor-icon-btn" data-close="1">✕</button>
     </div>
     <div id="statusBody" class="status-body"></div>
-    <div class="modal-foot">
+    <div class="editor-modal-foot">
       <button type="button" class="btn small ghost push-left" id="shutdownBtn" title="退出本地编辑器服务">关闭编辑器服务</button>
       <button type="button" class="btn small" id="refreshStatusBtn">刷新状态</button>
       <button type="button" class="btn small ghost" data-close="1">关闭</button>
@@ -203,8 +311,23 @@
   </div>
 </div>
 
+<template id="tpl-date"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-calendar-time" width="56" height="56" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <path d="M11.795 21h-6.795a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v4" />
+  <circle cx="18" cy="18" r="4" />
+  <path d="M15 3v4" />
+  <path d="M7 3v4" />
+  <path d="M3 11h16" />
+  <path d="M18 16.496v1.504l1 1" />
+</svg></template>
+<template id="tpl-clock"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-clock" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
+  <path stroke="none" d="M0 0h24v24H0z"/>
+  <circle cx="12" cy="12" r="9" />
+  <polyline points="12 7 12 12 15 15" />
+</svg></template>
 <div id="toast" class="toast" hidden></div>
 <input type="file" id="hiddenImagePicker" accept="image/*" hidden>
+<script src="/static/stack.js"></script>
 <script src="/static/marked.min.js"></script>
 <script src="/static/app.js"></script>
 </body>

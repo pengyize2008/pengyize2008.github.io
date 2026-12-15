@@ -25,6 +25,7 @@
 
 - `server.py`：后端（仅使用 Python 标准库），API 与 git 操作
 - `static/`：前端页面、样式、脚本、marked 渲染器
+- `static/stack.css`、`static/stack.js`：直接取自站点当前 Stack 主题的编译产物，写作台外壳、侧边栏、文章卡片和明暗切换都复用它们
 - `launcher.py`：启动服务并打开浏览器
 - `editor.log`：运行日志（不提交）
 
