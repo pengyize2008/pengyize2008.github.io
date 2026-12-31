@@ -97,6 +97,7 @@ for _code, _zh in CC_TYPES:
             "group": f"CC {_ver}",
             "url": _url,
             "value": f"本文采用 [{_short}]({_url}) 协议授权",
+            "non_cc": False,
         })
 LICENSES.extend([
     {
@@ -107,6 +108,7 @@ LICENSES.extend([
         "url": "https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans",
         "value": "本文采用 [CC0 1.0（公有领域贡献）]"
                  "(https://creativecommons.org/publicdomain/zero/1.0/deed.zh-hans) 协议授权",
+        "non_cc": False,
     },
     {
         "key": "pdm-1.0",
@@ -116,6 +118,17 @@ LICENSES.extend([
         "url": "https://creativecommons.org/publicdomain/mark/1.0/deed.zh-hans",
         "value": "本文采用 [公共领域标记 1.0]"
                  "(https://creativecommons.org/publicdomain/mark/1.0/deed.zh-hans) 标记",
+        "non_cc": False,
+    },
+    {
+        "key": "mitnc-1.0",
+        "label": "MITNC 1.0（MIT + NO CLAUDE）",
+        "short": "MITNC 1.0",
+        "group": "其他",
+        "url": "https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE",
+        "value": "本文采用 [MITNC 1.0（MIT + NO CLAUDE）]"
+                 "(https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE) 协议授权",
+        "non_cc": True,
     },
     {
         "key": "all-rights-reserved",
@@ -124,6 +137,7 @@ LICENSES.extend([
         "group": "其他",
         "url": "",
         "value": "保留所有权利（All Rights Reserved）",
+        "non_cc": True,
     },
 ])
 LICENSE_BY_KEY = {x["key"]: x for x in LICENSES}
@@ -1118,7 +1132,8 @@ class EditorHandler(BaseHTTPRequestHandler):
                 "categories": list_categories(),
                 "licenses": [
                     {"key": x["key"], "label": x["label"],
-                     "short": x["short"], "group": x["group"]}
+                     "short": x["short"], "group": x["group"],
+                     "non_cc": x.get("non_cc", False)}
                     for x in LICENSES
                 ],
                 "types": [

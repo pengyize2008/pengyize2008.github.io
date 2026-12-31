@@ -1,0 +1,21 @@
+<section class="article-content">
+    {{- $license := .Params.license -}}
+    {{- if and $license (ne $license false) -}}
+        {{- $licenseText := printf "%v" $license -}}
+        {{- $licenseUpper := upper $licenseText -}}
+        {{- $isCC := or
+            (strings.Contains $licenseText "creativecommons.org")
+            (strings.Contains $licenseUpper "CC BY")
+            (strings.Contains $licenseUpper "CC0")
+            (strings.Contains $licenseText "公共领域标记")
+        -}}
+        {{- if not $isCC -}}
+        <div class="non-cc-notice">
+            <p>本文不适用知识共享（CC）协议。著作权归作者所有，具体授权条件以文末标明的许可协议为准；未获该协议许可或作者书面同意，不得转载、摘编或以其他方式使用。</p>
+        </div>
+        {{- end -}}
+    {{- end -}}
+    <!-- Refer to https://discourse.gohugo.io/t/responsive-tables-in-markdown/10639/5 -->
+    {{ $wrappedTable := printf "<div class=\"table-wrapper\">${1}</div>" }}
+    {{ .Content | replaceRE "(<table>(?:.|\n)+?</table>)" $wrappedTable | safeHTML }}
+</section>

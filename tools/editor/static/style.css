@@ -284,6 +284,24 @@ button.chip:hover { box-shadow: var(--shadow-l2); }
 .markdown-body { font-size: 1.5rem; line-height: 1.85; overflow-wrap: anywhere; }
 .markdown-body > :first-child { margin-top: 0; }
 
+/* Non-CC declaration shown at the top of an article. */
+.non-cc-notice {
+  border: 2px solid #000;
+  background: #fff;
+  color: #000;
+  padding: 22px 26px;
+  margin: 0 0 30px;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+  font-size: 1.65rem;
+  line-height: 2;
+  text-align: justify;
+}
+.non-cc-notice p {
+  margin: 0;
+  text-indent: 2em;
+  color: #000;
+}
+
 /* ---------- category manager ---------- */
 .cat-manager { display: flex; flex-direction: column; gap: var(--spacing-md); }
 .create-cat { display: flex; gap: 10px; margin-bottom: 6px; }

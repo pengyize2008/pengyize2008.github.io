@@ -4,6 +4,7 @@
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
   const enc = encodeURIComponent;
+  const NON_CC_NOTICE_TEXT = "本文不适用知识共享（CC）协议。著作权归作者所有，具体授权条件以文末标明的许可协议为准；未获该协议许可或作者书面同意，不得转载、摘编或以其他方式使用。";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
   }[c]));
@@ -531,7 +532,12 @@
       ? window.marked.parse(md, { gfm: true, breaks: true })
       : esc(md).replace(/\n/g, "<br>");
     const el = $("#mdPreview");
-    el.innerHTML = html;
+    const licKey = $("#fLicense") ? $("#fLicense").value : "";
+    const lic = state.licenses.find((l) => l.key === licKey);
+    const notice = (lic && lic.non_cc)
+      ? `<div class="non-cc-notice"><p>${NON_CC_NOTICE_TEXT}</p></div>`
+      : "";
+    el.innerHTML = notice + html;
     if (state.editingId) {
       const base = "/api/media?id=" + enc(state.editingId) + "&name=";
       el.querySelectorAll("img").forEach((img) => {
@@ -1141,8 +1147,9 @@
       if (e.target.id === "fContent") return;
       state.dirty = true;
     });
-    $("#view-editor").addEventListener("change", () => {
+    $("#view-editor").addEventListener("change", (e) => {
       state.dirty = true;
+      if (e.target.id === "fLicense") renderPreview();
     });
     $("#fType").addEventListener("change", () => {
       if (state.editingId) return;

@@ -29,6 +29,13 @@ comments: false
 - 站点使用的主题与模板（Stack 主题等）遵循各自的上游许可协议
 - 文章 front matter 中单独声明了其他许可的，以该篇声明为准
 
+## 其他许可
+
+文章可以在 front matter 的 `license` 字段中单独指定其他许可，例如
+[MITNC 1.0（MIT + NO CLAUDE）](https://github.com/the-shop/mitnc/blob/main/versions/MITNC-1.0/LICENSE)。
+此类文章不适用上文的 CC 协议，其授权条件以该篇文章标注的协议为准；
+使用非 CC 协议的文章会在正文开头显示“不适用 CC 协议”的声明框。
+
 ## 联系
 
 对授权范围有疑问，或希望获得上述协议之外的授权，欢迎来信：

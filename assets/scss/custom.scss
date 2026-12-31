@@ -1,3 +1,22 @@
 /*
     You can add your own custom styles here.
 */
+
+/* 不适用 CC 协议的文章：正文开头的声明框 */
+.article-content .non-cc-notice {
+    border: 2px solid #000;
+    background: #fff;
+    color: #000;
+    padding: 22px 26px;
+    margin: 0 0 30px;
+    font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "SimSun", serif;
+    font-size: 1.65rem;
+    line-height: 2;
+    text-align: justify;
+}
+
+.article-content .non-cc-notice p {
+    margin: 0;
+    text-indent: 2em;
+    color: #000;
+}
