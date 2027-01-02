@@ -10,6 +10,25 @@ body.article-page .right-sidebar { display: none !important; }
 body.article-page .main-article { width: 100%; }
 
 #postList { min-height: 40px; }
+.editor-article-item { cursor: pointer; }
+.editor-article-item:focus-visible {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 3px;
+}
+.editor-skeleton { pointer-events: none; }
+.sk-line {
+  display: block;
+  background: var(--card-background-selected);
+  border-radius: 4px;
+}
+.editor-skeleton .sk-category { width: 52px; height: 32px; border-radius: var(--tag-border-radius); }
+.editor-skeleton .sk-title { width: 68%; max-width: 420px; height: 28px; }
+.editor-skeleton .sk-subtitle { width: 46%; max-width: 280px; height: 30px; }
+.editor-skeleton .sk-meta { width: 180px; height: 20px; }
+.editor-skeleton .sk-action { width: 48px; height: 30px; margin-left: auto; }
+.sk-widget-archive { width: 100%; height: 50px; }
+.sk-widget-pill { width: 54px; height: 38px; }
+
 .editor-empty {
   background: var(--card-background);
   box-shadow: var(--shadow-l1);
@@ -38,6 +57,7 @@ body.article-page .main-article { width: 100%; }
 .editor-post-actions {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
   margin-top: -6px;
 }
@@ -152,7 +172,6 @@ body.article-page .main-article { width: 100%; }
 .field select:focus { border-color: var(--accent-color); }
 .field input:disabled { opacity: .55; }
 .field select option { background: var(--body-background); color: var(--card-text-color-main); }
-.hint { color: var(--card-text-color-tertiary); font-size: 1.2rem; line-height: 1.5; }
 .muted { color: var(--card-text-color-secondary); font-size: 1.3rem; }
 
 .chip-box { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 4px; }
@@ -179,10 +198,6 @@ button.chip:hover { box-shadow: var(--shadow-l2); }
   box-shadow: none;
   font-weight: 700;
 }
-.chip.cat, .chip.tag, .chip.type { background: var(--card-background); box-shadow: none; border: 1px solid var(--card-separator-color); color: var(--card-text-color-secondary); }
-.chip.schedule { background: rgba(121, 80, 242, .14); color: #6741d9; border: 0; }
-:root[data-scheme="dark"] .chip.schedule { color: #b197fc; background: rgba(121, 80, 242, .2); }
-
 .cat-create { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
 .cat-create input {
   flex: 1;
@@ -252,7 +267,6 @@ button.chip:hover { box-shadow: var(--shadow-l2); }
   font-family: var(--base-font-family);
 }
 .editor-toolbar button:hover { background: var(--card-background-selected); color: var(--card-text-color-main); }
-.toolbar-hint { margin-left: auto; color: var(--card-text-color-tertiary); font-size: 1.2rem; }
 .editor-split { display: grid; grid-template-columns: 1fr 1fr; min-height: 560px; }
 #fContent {
   width: 100%;
@@ -331,7 +345,6 @@ button.chip:hover { box-shadow: var(--shadow-l2); }
 .cat-row .cat-name { font-weight: 700; color: var(--card-text-color-main); }
 .cat-row .cat-count { color: var(--card-text-color-tertiary); font-size: 1.3rem; margin-left: 8px; }
 .cat-row .cat-actions { display: flex; align-items: center; gap: 10px; }
-.cat-hint { color: var(--card-text-color-tertiary); font-size: 1.2rem; }
 
 /* ---------- publish status modal (styled with Stack variables) ---------- */
 .editor-modal { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; }
@@ -364,31 +377,14 @@ button.chip:hover { box-shadow: var(--shadow-l2); }
 .status-line code { font-family: var(--code-font-family); font-size: 1.2rem; background: var(--code-background-color); color: var(--code-text-color); padding: 2px 6px; border-radius: var(--tag-border-radius); }
 .status-line a { color: var(--accent-color); }
 .badge { display: inline-block; padding: 2px 9px; border-radius: var(--tag-border-radius); font-size: 1.2rem; font-weight: 700; }
-.badge.ok { background: rgba(55, 178, 77, .18); color: #2b8a3e; }
-:root[data-scheme="dark"] .badge.ok { color: #8ce99a; }
-.badge.pending { background: rgba(240, 140, 0, .18); color: #b35c00; }
-:root[data-scheme="dark"] .badge.pending { color: #ffc078; }
 .badge.fail { background: rgba(224, 49, 49, .18); color: #c92a2a; }
 :root[data-scheme="dark"] .badge.fail { color: #ffa8a8; }
-.badge.gray { background: var(--card-background-selected); color: var(--card-text-color-secondary); }
-.badge.scheduled { background: rgba(121, 80, 242, .18); color: #6741d9; }
-:root[data-scheme="dark"] .badge.scheduled { color: #d0bfff; }
 .editor-modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .editor-modal-foot .push-left { margin-right: auto; }
 
-/* status item in the left menu */
-#statusBtn .status-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--card-text-color-tertiary);
-  margin-left: 4px;
-}
-#statusBtn.ok .status-dot { background: #37b24d; }
-#statusBtn.pending .status-dot { background: #f08c00; }
-#statusBtn.scheduled .status-dot { background: #7950f2; }
-#statusBtn.fail .status-dot { background: #e03131; }
+/* Only a failed publish gets a coloured label in the menu. */
+#statusBtn.fail > a { color: #e03131; }
+:root[data-scheme="dark"] #statusBtn.fail > a { color: #ff8787; }
 
 /* ---------- toast ---------- */
 .toast {

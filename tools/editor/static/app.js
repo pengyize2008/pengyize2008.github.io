@@ -45,7 +45,7 @@
     try {
       res = await fetch(path, opts);
     } catch (e) {
-      throw new Error("无法连接本地编辑器服务，请确认它仍在运行");
+      throw new Error("连接不上编辑器服务");
     }
     let data = null;
     try { data = await res.json(); } catch (e) { /* ignore */ }
@@ -135,7 +135,7 @@
 
   function confirmLeave() {
     if (state.view === "editor" && state.dirty) {
-      return confirm("当前文章还没有发布，离开会丢失修改，确定要离开吗？");
+      return confirm("放弃未保存的修改？");
     }
     return true;
   }
@@ -164,7 +164,7 @@
     sel.innerHTML = "";
     const ph = document.createElement("option");
     ph.value = "";
-    ph.textContent = "请选择版权协议…";
+    ph.textContent = "选择协议";
     sel.appendChild(ph);
     const groups = new Map();
     for (const lic of state.licenses) {
@@ -269,7 +269,7 @@
     if (notice) {
       if (f) {
         notice.hidden = false;
-        notice.innerHTML = `<span>筛选：${esc(filterLabel(f))}</span><button type="button" class="editor-link-btn" id="clearFilterBtn">清除筛选</button>`;
+        notice.innerHTML = `<span>${esc(filterLabel(f))}</span><button type="button" class="editor-link-btn" id="clearFilterBtn">清除</button>`;
       } else {
         notice.hidden = true;
         notice.innerHTML = "";
@@ -279,15 +279,15 @@
     $("#postList").innerHTML = posts.map((p) => {
       const cats = (p.categories || []).map((c) => `<a href="#list" data-filter-cat="${enc(c)}" style="${categoryStyle(c)}">${esc(c)}</a>`).join("");
       const sched = p.scheduled
-        ? ` · 预发布 ${esc(formatScheduled(p.scheduled_for || p.publish_date))}`
+        ? ` 定时 ${esc(formatScheduled(p.scheduled_for || p.publish_date))}`
         : "";
       return `
-        <article>
+        <article class="editor-article-item" data-edit="${enc(p.id)}" tabindex="0" role="link" aria-label="编辑：${esc(p.title)}">
           <header class="article-header">
             <div class="article-details">
               ${cats ? `<header class="article-category">${cats}</header>` : ""}
               <div class="article-title-wrapper">
-                <h2 class="article-title"><a href="#edit" data-edit="${enc(p.id)}">${esc(p.title)}</a></h2>
+                <h2 class="article-title"><a href="#edit" data-edit="${enc(p.id)}" tabindex="-1">${esc(p.title)}</a></h2>
                 ${p.description ? `<h3 class="article-subtitle">${esc(p.description)}</h3>` : ""}
               </div>
               <footer class="article-meta">
@@ -299,7 +299,6 @@
                 </div>
               </footer>
               <div class="editor-post-actions">
-                <button type="button" class="editor-post-btn" data-edit="${enc(p.id)}">编辑</button>
                 <button type="button" class="editor-post-btn danger" data-delete="${enc(p.id)}">删除</button>
               </div>
             </div>
@@ -352,11 +351,8 @@
     $("#fTags").value = post ? (post.tags || []).join(", ") : "";
     $("#fLicense").value = (post && post.license_key) ? post.license_key : "";
     $("#fContent").value = post ? (post.content || "") : "";
-    $("#editorHeading").textContent = post ? "编辑文章" : "写新文章";
-    $("#editorHint").textContent = post
-      ? "修改后点“保存并发布”会提交并推送上线。"
-      : "填写信息，写正文，点“发布”后会提交并推送上线。";
-    $("#savePostBtn").textContent = post ? "保存并发布" : "发布";
+    $("#editorHeading").textContent = post ? "编辑文章" : "写文章";
+    $("#savePostBtn").textContent = post ? "保存" : "发布";
     $("#savePostBtn").disabled = false;
     $("#catCreateBox").hidden = true;
     $("#newCatInline").value = "";
@@ -392,7 +388,7 @@
 
   async function createCategory(name, { selectInEditor = false } = {}) {
     name = (name || "").trim();
-    if (!name) throw new Error("请输入分类名称");
+    if (!name) throw new Error("填写分类名称");
     const res = await api("/api/categories", { method: "POST", body: { name } });
     state.categories = res.categories || [];
     if (state.view === "editor") {
@@ -400,18 +396,17 @@
       renderCategoryPicker();
     }
     renderCategories();
-    handlePublish(res.publish, { openStatus: false });
+    handlePublish(res.publish);
     return res;
   }
 
   async function removeCategory(name) {
-    if (!confirm(`确定删除分类「${name}」吗？`)) return;
+    if (!confirm(`删除分类「${name}」？`)) return;
     try {
       const res = await api("/api/categories?name=" + enc(name), { method: "DELETE" });
       state.categories = res.categories || [];
       renderCategories();
-      toast("分类已删除，正在上线…", "ok");
-      handlePublish(res.publish, { openStatus: false });
+      handlePublish(res.publish);
     } catch (e) {
       toast(e.message, "err", 5000);
     }
@@ -427,11 +422,10 @@
             <span class="cat-count">${c.count} 篇文章</span>
           </div>
           <div class="cat-actions">
-            ${canDelete ? "" : `<span class="cat-hint">有文章，不能删除</span>`}
-            <button type="button" class="btn small danger" data-del-cat="${enc(c.name)}" ${canDelete ? "" : "disabled"}>删除</button>
+            <button type="button" class="btn small danger" data-del-cat="${enc(c.name)}" ${canDelete ? "" : 'disabled title="有文章的分类不能删除"'} >删除</button>
           </div>
         </div>`;
-    }).join("") || `<div class="empty">还没有分类，新建一个吧。</div>`;
+    }).join("") || `<div class="editor-empty">还没有分类</div>`;
   }
 
   // Cover image UI ---------------------------------------------------------
@@ -447,11 +441,11 @@
     }
     $("#coverRemoveBtn").hidden = !preview;
     if (state.coverUpload) {
-      $("#coverName").textContent = "新封面已上传，发布后生效";
+      $("#coverName").textContent = "已上传";
     } else if (state.coverRemoved) {
-      $("#coverName").textContent = "封面将在发布后移除";
+      $("#coverName").textContent = "将移除";
     } else if (state.coverRaw) {
-      $("#coverName").textContent = "当前封面：" + state.coverRaw;
+      $("#coverName").textContent = state.coverRaw;
     } else {
       $("#coverName").textContent = "";
     }
@@ -493,10 +487,10 @@
   async function handleCoverFile(file) {
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      toast("请选择图片文件", "err");
+      toast("选图片文件", "err");
       return;
     }
-    toast("正在上传封面…");
+    $("#coverName").textContent = "上传中…";
     try {
       const url = await uploadFile(file);
       state.coverUpload = url;
@@ -504,9 +498,9 @@
       state.coverPreviewUrl = url;
       state.dirty = true;
       renderCoverUI();
-      toast("封面已上传，发布后生效", "ok");
     } catch (e) {
-      toast("封面上传失败：" + e.message, "err", 5000);
+      renderCoverUI();
+      toast("上传失败：" + e.message, "err", 5000);
     }
   }
 
@@ -515,12 +509,10 @@
     if (!images.length) return;
     for (const file of images) {
       try {
-        toast("正在上传图片…");
         const url = await uploadFile(file);
         insertText(`\n![图片](${url})\n`);
-        toast("图片已插入", "ok", 1600);
       } catch (e) {
-        toast("图片上传失败：" + e.message, "err", 5000);
+        toast("上传失败：" + e.message, "err", 5000);
       }
     }
   }
@@ -618,35 +610,34 @@
   async function savePost() {
     if (state.saving) return;
     const title = $("#fTitle").value.trim();
-    if (!title) { toast("请填写标题", "err"); $("#fTitle").focus(); return; }
+    if (!title) { toast("填写标题", "err"); $("#fTitle").focus(); return; }
     const scheduleEnabled = $("#fSchedule").checked;
     let date = $("#fDate").value;
     let publishAt = "";
     if (scheduleEnabled) {
       const sval = $("#fScheduleTime").value;
-      if (!sval) { toast("请选择定时发布时间", "err"); $("#fScheduleTime").focus(); return; }
+      if (!sval) { toast("选发布时间", "err"); $("#fScheduleTime").focus(); return; }
       const sdt = new Date(sval);
       if (isNaN(sdt.getTime()) || sdt.getTime() <= Date.now()) {
-        toast("定时发布时间必须晚于当前时间", "err");
+        toast("发布时间要晚于现在", "err");
         $("#fScheduleTime").focus();
         return;
       }
       publishAt = localDateTimeToIso(sval);
       date = sval.slice(0, 10);
     } else if (!date) {
-      toast("请选择日期", "err"); $("#fDate").focus(); return;
+      toast("选日期", "err"); $("#fDate").focus(); return;
     }
     if (state.selectedCategories.size === 0) {
-      toast("请至少选择一个分类", "err");
+      toast("选一个分类", "err");
       return;
     }
     const license = $("#fLicense").value;
     if (!license) {
-      toast("请选择版权协议（必填）", "err");
+      toast("选协议", "err");
       $("#fLicense").focus();
       return;
     }
-    const licenseLabel = (state.licenses.find((l) => l.key === license) || {}).label || license;
     const payload = {
       id: state.editingId || "",
       title,
@@ -665,21 +656,18 @@
     const btn = $("#savePostBtn");
     state.saving = true;
     btn.disabled = true;
-    btn.textContent = "发布中…";
+    btn.textContent = "保存中…";
     try {
       const data = await api("/api/posts", { method: "POST", body: payload });
       state.dirty = false;
       const changed = !(data.publish && data.publish.changed === false);
       const isScheduled = !!(data.post && data.post.scheduled);
-      const schedText = isScheduled
-        ? formatScheduled(data.post.scheduled_for || data.post.publish_date)
-        : "";
       if (!changed) {
-        toast("内容没有变化");
+        toast("没有变化");
       } else if (isScheduled) {
-        toast(`已提交预发布，将于 ${schedText} 自动上线`, "ok", 5000);
+        toast("定时发布已设置", "ok");
       } else {
-        toast(data.created ? "已发布，正在上线…" : "已保存，正在上线…", "ok");
+        toast(data.created ? "已发布" : "已保存", "ok");
       }
       await loadBootstrap();
       setView("list");
@@ -688,7 +676,6 @@
         handlePublish(data.publish, {
           title: data.post.title,
           url: data.live_url,
-          openStatus: true,
           scheduled: isScheduled,
           scheduled_for: data.post.scheduled_for || data.post.publish_date || "",
         });
@@ -698,7 +685,7 @@
     } finally {
       state.saving = false;
       btn.disabled = false;
-      btn.textContent = state.editingId ? "保存并发布" : "发布";
+      btn.textContent = state.editingId ? "保存" : "发布";
     }
   }
 
@@ -715,14 +702,14 @@
   async function deletePost(id) {
     const post = state.posts.find((p) => p.id === id);
     const title = post ? post.title : id;
-    if (!confirm(`确定删除文章「${title}」吗？\n\n删除后会提交并推送，站点上也会移除。`)) return;
+    if (!confirm(`删除「${title}」？`)) return;
     try {
       const data = await api("/api/posts?id=" + enc(id), { method: "DELETE" });
-      toast("已删除，正在上线…", "ok");
+      toast("已删除", "ok");
       await loadBootstrap();
       setView("list");
       renderList();
-      handlePublish(data.publish, { title: null, url: null, openStatus: true });
+      handlePublish(data.publish, { title: null, url: null });
     } catch (e) {
       toast(e.message, "err", 7000);
     }
@@ -731,52 +718,15 @@
   // ---------------------------------------------------------------------
   // Publish status
   // ---------------------------------------------------------------------
-  function setHeaderStatus(kind, text) {
+  function setHeaderStatus(kind) {
     const btn = $("#statusBtn");
-    btn.classList.remove("ok", "pending", "fail", "scheduled");
-    if (kind) btn.classList.add(kind);
-    $("#statusText").textContent = text || "发布状态";
+    btn.classList.toggle("fail", kind === "fail");
+    $("#statusText").textContent = kind === "fail" ? "发布失败" : "发布状态";
   }
 
   function updateHeaderFromData(data) {
-    if (state.lastPublish && state.lastPublish.scheduled) {
-      if (data.action) {
-        if (data.action.status !== "completed") setHeaderStatus("pending", "构建中…");
-        else if (data.action.conclusion === "success") setHeaderStatus("scheduled", "已定时发布");
-        else setHeaderStatus("fail", "部署失败");
-      } else if (data.action_error) {
-        setHeaderStatus("", "状态未知");
-      } else if (data.commit) {
-        setHeaderStatus("pending", "等待构建…");
-      } else {
-        setHeaderStatus("", "发布状态");
-      }
-      return;
-    }
-    if (data.live && data.live.checked && data.live.ok) {
-      setHeaderStatus("ok", "已上线");
-      return;
-    }
-    if (data.action) {
-      if (data.action.status !== "completed") {
-        setHeaderStatus("pending", "构建中…");
-      } else if (data.action.conclusion === "success") {
-        setHeaderStatus("ok", data.live && data.live.checked && data.live.ok === false
-          ? "部署成功（待生效）" : "部署成功");
-      } else {
-        setHeaderStatus("fail", "部署失败");
-      }
-      return;
-    }
-    if (data.action_error) {
-      setHeaderStatus("", "状态未知");
-      return;
-    }
-    if (data.commit) {
-      setHeaderStatus("pending", "等待构建…");
-    } else {
-      setHeaderStatus("", "发布状态");
-    }
+    const failed = data.action && data.action.status === "completed" && data.action.conclusion !== "success";
+    setHeaderStatus(failed ? "fail" : "");
   }
 
   async function fetchStatus({ withLive = false } = {}) {
@@ -794,12 +744,12 @@
     const action = data.action;
     if (!action) {
       if (data.action_error) return `<span class="badge fail">查询失败</span>`;
-      return `<span class="badge gray">尚未查到构建记录</span>`;
+      return "暂无构建记录";
     }
     if (action.status !== "completed") {
-      return `<span class="badge pending">${esc(action.status === "queued" ? "排队中" : "构建中")}</span>`;
+      return esc(action.status === "queued" ? "排队中" : "构建中");
     }
-    if (action.conclusion === "success") return `<span class="badge ok">部署成功</span>`;
+    if (action.conclusion === "success") return "部署成功";
     return `<span class="badge fail">部署失败（${esc(action.conclusion || "unknown")}）</span>`;
   }
 
@@ -810,43 +760,41 @@
     const parts = [];
     if (state.lastPublish && state.lastPublish.scheduled) {
       parts.push(`<div class="status-block">
-        <h3>预发布</h3>
-        <div class="status-line"><span class="badge scheduled">定时发布</span> ${esc(formatScheduled(state.lastPublish.scheduled_for))}</div>
-        <div class="status-line muted">到点后由 GitHub Actions 定时重建自动上线（约 10 分钟检查一次）。</div>
+        <h3>定时发布</h3>
+        <div class="status-line">${esc(formatScheduled(state.lastPublish.scheduled_for))}</div>
       </div>`);
     }
     parts.push(`<div class="status-block">
-      <h3>最新提交</h3>
+      <h3>提交</h3>
       ${c ? `
         <div class="status-line"><code>${esc(c.short_sha || c.sha || "")}</code> ${esc(c.subject || "")}</div>
         <div class="status-line muted">${esc(c.time || "")}</div>
-      ` : `<div class="muted">暂无提交信息</div>`}
+      ` : `<div class="muted">暂无</div>`}
     </div>`);
-    let actionHtml = `<div class="status-block"><h3>GitHub Actions 构建</h3>`;
+    let actionHtml = `<div class="status-block"><h3>构建</h3>`;
     if (data.action_error) {
       actionHtml += `<div class="status-line"><span class="badge fail">查询失败</span></div>
         <div class="status-line muted">${esc(data.action_error)}</div>`;
     } else if (!a) {
       actionHtml += `<div class="status-line">${statusBadge(data)}</div>
-        <div class="status-line muted">刚推送后需要几秒才会出现构建记录，可以点“刷新状态”。</div>`;
+        <div class="status-line muted">稍后刷新</div>`;
     } else {
       actionHtml += `<div class="status-line">${statusBadge(data)} ${a.run_number ? `运行 #${esc(a.run_number)}` : ""}</div>
         <div class="status-line muted">${esc(a.display_title || "")}</div>`;
       if (a.html_url) {
-        actionHtml += `<div class="status-line"><a href="${esc(a.html_url)}" target="_blank" rel="noopener">在 GitHub 查看构建详情 ↗</a></div>`;
+        actionHtml += `<div class="status-line"><a href="${esc(a.html_url)}" target="_blank" rel="noopener">查看构建</a></div>`;
       }
     }
     actionHtml += `</div>`;
     parts.push(actionHtml);
     if (data.live) {
-      let liveClass = "gray", liveText = "尚未检查";
-      if (data.live.checked && data.live.ok) { liveClass = "ok"; liveText = "已上线：站点页面检测到新内容"; }
-      else if (data.live.checked && !data.live.ok) { liveClass = "pending"; liveText = "部署成功，但站点页面暂未检测到新内容（可能仍在生效）"; }
-      else if (!data.live.checked) { liveClass = "gray"; liveText = "构建成功，但无法从本机访问站点进行校验"; }
+      let liveHtml = "未检查";
+      if (data.live.checked && data.live.ok) liveHtml = "已生效";
+      else if (data.live.checked && !data.live.ok) liveHtml = `<span class="badge fail">未生效</span>`;
       parts.push(`<div class="status-block">
-        <h3>网站上线检查</h3>
-        <div class="status-line"><span class="badge ${liveClass}">${esc(liveText)}</span></div>
-        <div class="status-line"><a href="${esc(data.site_url || "https://pengyize.xn--0iv.gay/")}" target="_blank" rel="noopener">打开网站 ↗</a></div>
+        <h3>网站</h3>
+        <div class="status-line">${liveHtml}</div>
+        <div class="status-line"><a href="${esc(data.site_url || "https://pengyize.xn--0iv.gay/")}" target="_blank" rel="noopener">打开网站</a></div>
       </div>`);
     }
     $("#statusBody").innerHTML = parts.join("");
@@ -873,12 +821,12 @@
 
   function openStatusModal() {
     $("#statusModal").hidden = false;
-    $("#statusBody").innerHTML = `<div class="muted">正在查询发布状态…</div>`;
+    $("#statusBody").innerHTML = `<div class="muted">查询中…</div>`;
     refreshStatusPanel();
   }
 
   function handlePublish(publish, {
-    title = null, url = null, openStatus = false,
+    title = null, url = null,
     scheduled = false, scheduled_for = "",
   } = {}) {
     state.lastPublish = {
@@ -889,10 +837,6 @@
       scheduled_for: scheduled_for || "",
       sha: publish && publish.sha ? publish.sha : null,
     };
-    if (openStatus) {
-      $("#statusModal").hidden = false;
-      $("#statusBody").innerHTML = `<div class="muted">已推送，正在查询构建状态…</div>`;
-    }
     startPolling();
   }
 
@@ -1021,16 +965,23 @@
 
     $("#postList").addEventListener("click", (e) => {
       if (filterClick(e)) return;
-      const editBtn = e.target.closest("[data-edit]");
-      if (editBtn) {
-        e.preventDefault();
-        openEditor(decodeURIComponent(editBtn.dataset.edit));
-        return;
-      }
       const delBtn = e.target.closest("[data-delete]");
       if (delBtn) {
+        e.preventDefault();
         deletePost(decodeURIComponent(delBtn.dataset.delete));
+        return;
       }
+      const row = e.target.closest(".editor-article-item");
+      if (!row) return;
+      e.preventDefault();
+      openEditor(decodeURIComponent(row.dataset.edit));
+    });
+    $("#postList").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const row = e.target.closest(".editor-article-item");
+      if (!row || e.target !== row) return;
+      e.preventDefault();
+      openEditor(decodeURIComponent(row.dataset.edit));
     });
 
     $("#cancelEditBtn").addEventListener("click", () => {
@@ -1062,13 +1013,12 @@
     });
     async function inlineCreate() {
       const name = $("#newCatInline").value.trim();
-      if (!name) { toast("请输入分类名称", "err"); return; }
+      if (!name) { toast("填分类名称", "err"); return; }
       try {
         await createCategory(name, { selectInEditor: true });
         $("#catCreateBox").hidden = true;
         $("#newCatInline").value = "";
         state.dirty = true;
-        toast("分类已创建并选中", "ok");
       } catch (e) {
         toast(e.message, "err", 5000);
       }
@@ -1082,11 +1032,10 @@
     $("#createCatBtn").addEventListener("click", async () => {
       const input = $("#newCatName");
       const name = input.value.trim();
-      if (!name) { toast("请输入分类名称", "err"); return; }
+      if (!name) { toast("填分类名称", "err"); return; }
       try {
         await createCategory(name);
         input.value = "";
-        toast("分类已创建，正在上线…", "ok");
       } catch (e) {
         toast(e.message, "err", 5000);
       }
@@ -1111,7 +1060,6 @@
       state.coverPreviewUrl = "";
       state.dirty = true;
       renderCoverUI();
-      toast("封面已移除（发布后生效）");
     });
 
     $("#hiddenImagePicker").addEventListener("change", () => {
@@ -1186,12 +1134,12 @@
     });
     $("#refreshStatusBtn").addEventListener("click", refreshStatusPanel);
     $("#shutdownBtn").addEventListener("click", async () => {
-      if (!confirm("关闭本地编辑器服务？关闭后需要再双击桌面快捷方式才能重新打开。")) return;
+      if (!confirm("停止服务？")) return;
       clearTimeout(state.pollTimer);
       try { await api("/api/shutdown", { method: "POST", body: {} }); } catch (e) { /* ignore */ }
       document.body.innerHTML = '<div style="padding:80px 24px;text-align:center;font-family:inherit;color:#5b6472;">'
-        + '<h2 style="color:#1f2430;">编辑器服务已关闭</h2>'
-        + '<p>可以关闭这个页面了。下次写文章时双击桌面上的「写文章」快捷方式即可。</p></div>';
+        + '<h2 style="color:#1f2430;">服务已停止</h2>'
+        + '<p>关闭页面即可。下次双击桌面「写文章」重新打开。</p></div>';
     });
     $("#statusModal").addEventListener("click", (e) => {
       if (e.target.closest("[data-close]")) $("#statusModal").hidden = true;
@@ -1219,7 +1167,7 @@
     try {
       await loadBootstrap();
     } catch (e) {
-      toast("加载数据失败：" + e.message, "err", 6000);
+      toast("加载失败，请刷新重试", "err", 6000);
       return;
     }
     // optional deep links, handy for bookmarks and quick testing

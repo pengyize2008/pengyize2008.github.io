@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>写文章 · 一个芹娜厨的小窝</title>
+  <title>写文章 - 一个芹娜厨的小窝</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700&amp;display=swap">
@@ -70,7 +70,7 @@
   <line x1="5" y1="15" x2="19" y2="15" />
   <line x1="11" y1="4" x2="7" y2="20" />
   <line x1="17" y1="4" x2="13" y2="20" />
-</svg><span>分类管理</span></a></li>
+</svg><span>分类</span></a></li>
       <li><a href="https://pengyize.xn--0iv.gay/" target="_blank" rel="noopener"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-link" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <path stroke="none" d="M0 0h24v24H0z"/>
   <path d="M10 14a3.5 3.5 0 0 0 5 0l4 -4a3.5 3.5 0 0 0 -5 -5l-.5 .5" />
@@ -101,7 +101,7 @@
     <form action="#list" class="search-form widget" id="sidebarSearchForm">
       <p>
         <label>搜索</label>
-        <input id="sidebarSearchInput" name="keyword" required placeholder="输入关键词...">
+        <input id="sidebarSearchInput" name="keyword" required placeholder="搜索文章">
         <button title="搜索" type="submit"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-search" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
   <path stroke="none" d="M0 0h24v24H0z"/>
   <circle cx="10" cy="10" r="7" />
@@ -115,7 +115,9 @@
   <path d="M9.828 9.172a4 4 0 1 0 0 5.656 a10 10 0 0 0 2.172 -2.828a10 10 0 0 1 2.172 -2.828 a4 4 0 1 1 0 5.656a10 10 0 0 1 -2.172 -2.828a10 10 0 0 0 -2.172 -2.828" />
 </svg></div>
       <h2 class="widget-title section-title"><a href="#list">归档</a></h2>
-      <div class="widget-archive--list" id="widgetArchives"></div>
+      <div class="widget-archive--list" id="widgetArchives">
+        <div class="sk-line sk-widget-archive" aria-hidden="true"></div>
+      </div>
     </section>
     <section class="widget tagCloud">
       <div class="widget-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-hash" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -126,7 +128,10 @@
   <line x1="17" y1="4" x2="13" y2="20" />
 </svg></div>
       <h2 class="widget-title section-title">分类</h2>
-      <div class="tagCloud-tags" id="widgetCategories"></div>
+      <div class="tagCloud-tags" id="widgetCategories">
+        <span class="sk-line sk-widget-pill" aria-hidden="true"></span>
+        <span class="sk-line sk-widget-pill" aria-hidden="true"></span>
+      </div>
     </section>
     <section class="widget tagCloud">
       <div class="widget-icon"><svg xmlns="http://www.w3.org/2000/svg" class="icon icon-tabler icon-tabler-tag" width="24" height="24" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round">
@@ -135,15 +140,50 @@
   <circle cx="9" cy="9" r="2" />
 </svg></div>
       <h2 class="widget-title section-title">标签云</h2>
-      <div class="tagCloud-tags" id="widgetTags"></div>
+      <div class="tagCloud-tags" id="widgetTags">
+        <span class="sk-line sk-widget-pill" aria-hidden="true"></span>
+        <span class="sk-line sk-widget-pill" aria-hidden="true"></span>
+        <span class="sk-line sk-widget-pill" aria-hidden="true"></span>
+      </div>
     </section>
   </aside>
 
   <main class="main full-width">
     <section id="view-list">
       <div id="listNotice" class="editor-list-notice" hidden></div>
-      <div id="postList" class="article-list"></div>
-      <div id="postEmpty" class="editor-empty" hidden>还没有文章，点击左侧“写文章”开始吧。</div>
+      <div id="postList" class="article-list">
+        <article class="editor-skeleton" aria-hidden="true">
+          <header class="article-header">
+            <div class="article-details">
+              <header class="article-category"><span class="sk-line sk-category"></span></header>
+              <div class="article-title-wrapper">
+                <div class="sk-line sk-title"></div>
+                <div class="sk-line sk-subtitle"></div>
+              </div>
+              <footer class="article-meta">
+                <div class="inline-meta"><span class="sk-line sk-meta"></span></div>
+              </footer>
+              <div class="editor-post-actions"><span class="sk-line sk-action"></span></div>
+            </div>
+          </header>
+        </article>
+        <article class="editor-skeleton" aria-hidden="true">
+          <header class="article-header">
+            <div class="article-details">
+              <header class="article-category"><span class="sk-line sk-category"></span></header>
+              <div class="article-title-wrapper">
+                <div class="sk-line sk-title"></div>
+                <div class="sk-line sk-subtitle"></div>
+              </div>
+              <footer class="article-meta">
+                <div class="inline-meta"><span class="sk-line sk-meta"></span></div>
+              </footer>
+              <div class="editor-post-actions"><span class="sk-line sk-action"></span></div>
+            </div>
+          </header>
+        </article>
+      </div>
+      <div id="postEmpty" class="editor-empty" hidden>还没有文章</div>
     </section>
 
     <section id="view-editor" hidden>
@@ -152,8 +192,7 @@
           <div class="article-details editor-article-details">
             <div class="editor-article-head">
               <div class="article-title-wrapper">
-                <h2 class="article-title" id="editorHeading">写新文章</h2>
-                <h3 class="article-subtitle" id="editorHint">填写信息，写正文，点“发布”后会提交并推送上线。</h3>
+                <h2 class="article-title" id="editorHeading">写文章</h2>
               </div>
               <div class="view-actions">
                 <button type="button" class="btn ghost" id="cancelEditBtn">取消</button>
@@ -168,7 +207,7 @@
               
 <div class="field-row">
   <label class="field">
-    <span>文章类型</span>
+    <span>类型</span>
     <select id="fType">
       <option value="diary">日记</option>
       <option value="normal">普通文章</option>
@@ -182,46 +221,44 @@
 <div class="field schedule-field">
   <label class="check-label">
     <input type="checkbox" id="fSchedule">
-    <span>预发布（定时发布）</span>
+    <span>定时发布</span>
   </label>
   <div id="scheduleBox" class="schedule-box" hidden>
     <input type="datetime-local" id="fScheduleTime">
-    <small class="hint">到点后自动上线；在此之前站点不会显示这篇文章。到点后由 GitHub Actions 定时重建（约 10 分钟检查一次）。</small>
   </div>
 </div>
 <label class="field">
   <span>标题 <em>*</em></span>
-  <input type="text" id="fTitle" placeholder="给文章起个标题" maxlength="120">
+    <input type="text" id="fTitle" maxlength="120">
 </label>
 <label class="field">
-  <span>摘要 / 副标题</span>
-  <input type="text" id="fDescription" placeholder="显示在标题下方的一句话（可留空）" maxlength="200">
+  <span>副标题</span>
+    <input type="text" id="fDescription" maxlength="200">
 </label>
 <div class="field">
   <span>分类</span>
   <div class="chip-box" id="catPicker"></div>
   <div class="cat-create" id="catCreateBox" hidden>
-    <input type="text" id="newCatInline" placeholder="新分类名称" maxlength="30">
-    <button type="button" class="btn small" id="confirmNewCat">创建并选中</button>
+    <input type="text" id="newCatInline" placeholder="分类名称" maxlength="30">
+    <button type="button" class="btn small" id="confirmNewCat">创建</button>
     <button type="button" class="btn small ghost" id="cancelNewCat">取消</button>
   </div>
-  <button type="button" class="link-btn" id="showNewCatBtn">＋ 新建分类</button>
+  <button type="button" class="link-btn" id="showNewCatBtn">+ 新建分类</button>
 </div>
 <label class="field">
   <span>标签</span>
-  <input type="text" id="fTags" placeholder="用逗号分隔，例如：日常, 备忘">
+    <input type="text" id="fTags" placeholder="用逗号分隔">
 </label>
 <label class="field">
   <span>版权协议 <em>*</em></span>
   <select id="fLicense" required>
-    <option value="">请选择版权协议…</option>
+    <option value="">选择协议</option>
   </select>
-  <small class="hint">每篇文章发布前必须明确选择一项。</small>
 </label>
 <div class="field">
-  <span>封面图</span>
+  <span>封面</span>
   <div class="cover-row">
-    <button type="button" class="btn small" id="coverPickBtn">选择封面图</button>
+      <button type="button" class="btn small" id="coverPickBtn">上传封面</button>
     <input type="file" id="coverFile" accept="image/*" hidden>
     <button type="button" class="btn small ghost" id="coverRemoveBtn" hidden>移除封面</button>
     <span class="muted" id="coverName"></span>
@@ -229,7 +266,6 @@
   <div id="coverPreviewWrap" hidden>
     <img id="coverPreview" alt="封面预览">
   </div>
-  <small class="hint">支持 png / jpg / gif / webp / svg，单张最大 20 MB。</small>
 </div>
 
             </div>
@@ -240,16 +276,15 @@
 <button type="button" data-md="bold" title="加粗"><b>B</b></button>
 <button type="button" data-md="italic" title="斜体"><i>I</i></button>
 <button type="button" data-md="quote" title="引用">“</button>
-<button type="button" data-md="ul" title="无序列表">•</button>
+<button type="button" data-md="ul" title="无序列表">-</button>
 <button type="button" data-md="ol" title="有序列表">1.</button>
 <button type="button" data-md="code" title="代码块">{ }</button>
 <button type="button" data-md="link" title="链接">🔗</button>
 <button type="button" data-md="image" title="上传图片">🖼</button>
-<span class="toolbar-hint">可拖拽或粘贴图片到正文</span>
 
               </div>
               <div class="editor-split">
-                <textarea id="fContent" placeholder="在这里写 Markdown 正文…&#10;&#10;图片可以直接粘贴或拖进来" spellcheck="false"></textarea>
+      <textarea id="fContent" placeholder="正文" spellcheck="false"></textarea>
                 <div class="preview-pane">
                   <div class="preview-label">预览</div>
                   <article id="mdPreview" class="article-content markdown-body"></article>
@@ -266,15 +301,14 @@
         <header class="article-header">
           <div class="article-details">
             <div class="article-title-wrapper">
-              <h2 class="article-title">分类管理</h2>
-              <h3 class="article-subtitle">分类用于给文章归类，显示在侧边栏“分类”里；仍有文章使用的分类不能删除。</h3>
+              <h2 class="article-title">分类</h2>
             </div>
           </div>
         </header>
         <div class="editor-workspace">
           <div class="cat-manager">
             <div class="create-cat">
-              <input id="newCatName" type="text" placeholder="输入新分类名称，例如：随笔" maxlength="30">
+              <input id="newCatName" type="text" placeholder="分类名称" maxlength="30">
               <button type="button" class="btn primary" id="createCatBtn">新建分类</button>
             </div>
             <div id="catList" class="cat-list"></div>
@@ -304,8 +338,8 @@
     </div>
     <div id="statusBody" class="status-body"></div>
     <div class="editor-modal-foot">
-      <button type="button" class="btn small ghost push-left" id="shutdownBtn" title="退出本地编辑器服务">关闭编辑器服务</button>
-      <button type="button" class="btn small" id="refreshStatusBtn">刷新状态</button>
+      <button type="button" class="btn small ghost push-left" id="shutdownBtn">停止服务</button>
+      <button type="button" class="btn small" id="refreshStatusBtn">刷新</button>
       <button type="button" class="btn small ghost" data-close="1">关闭</button>
     </div>
   </div>
